@@ -3,25 +3,25 @@
 Source of truth for what's done and what's pending. Update in the same commit as the work.
 Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ dropped
 
-**Current phase:** P7 (booking): code done except the Playwright E2E; waiting on owner (Worker redeploy; P6 rules deploy and workspace access still outstanding)
+**Current phase:** P7 (booking): code done except the Playwright E2E; waiting on owner (Worker redeploy)
 **Last updated:** 2026-12-07
 
 ## Summary
 
-| Phase                         | Status | Done / Total                         |
-| ----------------------------- | ------ | ------------------------------------ |
-| PRD & decisions               | 🟡     | 10 / 11                              |
-| P0: Security hotfix           | 🟡     | 6 / 8                                |
-| P1: Foundation                | 🟡     | 11 / 13                              |
-| P2: Design system             | ✅     | 11 / 11                              |
-| P3: Hero redesign             | 🟡     | 11 / 13                              |
-| P4: Platform services         | 🟡     | 10 / 14                              |
-| P5: Admin                     | 🟡     | 8 / 10                               |
-| P6: Doctor onboarding & setup | 🟡     | 10 / 10 built, owner deploys pending |
-| P7: Booking                   | 🟡     | 13 / 14                              |
-| P8: Clinical records          | ⬜     | 0 / 11                               |
-| P9: Engagement & polish       | ⬜     | 0 / 11                               |
-| P10: Cutover                  | ⬜     | 0 / 9                                |
+| Phase                         | Status | Done / Total |
+| ----------------------------- | ------ | ------------ |
+| PRD & decisions               | 🟡     | 10 / 11      |
+| P0: Security hotfix           | 🟡     | 6 / 8        |
+| P1: Foundation                | 🟡     | 11 / 13      |
+| P2: Design system             | ✅     | 11 / 11      |
+| P3: Hero redesign             | 🟡     | 11 / 13      |
+| P4: Platform services         | 🟡     | 10 / 14      |
+| P5: Admin                     | 🟡     | 8 / 10       |
+| P6: Doctor onboarding & setup | ✅     | 10 / 10      |
+| P7: Booking                   | 🟡     | 13 / 14      |
+| P8: Clinical records          | ⬜     | 0 / 11       |
+| P9: Engagement & polish       | ⬜     | 0 / 11       |
+| P10: Cutover                  | ⬜     | 0 / 9        |
 
 ---
 
@@ -130,7 +130,7 @@ Built and passing lint, build and unit tests. Not yet clicked through in a brows
 
 ## P6: Doctor onboarding & setup
 
-Built; lint, unit (33), Worker (51) and rules (32) tests pass; pages checked in a local render. **Owner:** deploy rules, redeploy the Worker, then Admin → Doctors → All doctors → _Give workspace access_ for Dr. Shreya.
+Built; lint, unit (33), Worker (51) and rules (32) tests pass; pages checked in a local render. Owner steps done 2026-12-07: rules deployed, Worker redeployed, Dr. Shreya given workspace access.
 
 - ✅ Registration form + certificate upload: `/doctor/apply` (Google sign-in) → `/doctor/register`; certificate goes to the clinic Drive via `POST /files`; application sent through new Worker route `POST /doctor/application` (validates, checks the certificate is the caller's, emails the clinic; 8 tests)
 - ✅ Pending / rejected (reason shown, edit and resubmit) / approved (_Open workspace_ refreshes the sign-in token) states
@@ -208,6 +208,7 @@ Built; lint, dev build, unit (44) and Worker (72) tests pass. Not yet clicked th
 
 | Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-07 | Owner: P6 rules deployed, Worker redeployed, Dr. Shreya given workspace access. P6 complete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 2026-12-07 | **P7 booking built** (see section). Worker: `/booking/*` routes (hold, payment, confirm/reject, reschedule request/decision, doctor reschedule, cancel, visit status, refund, walk-in, public slots, checkout, policy), payment-proof uploads in `/files`, booking housekeeping in the 15-min cron; Firestore client gains `updateTime` preconditions. App: patient booking flow, dashboard, appointment pages; doctor requests, calendar, walk-in, leave conflicts; draft `/privacy` and `/terms`. Role guard passes `?next=` to sign-in. No rules or index changes. **Needs Worker redeploy**                                                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-12-07 | P6 built (see section). Rules: doctor may edit the profile linked by `uid`, plus `previousSlugs`/`treatmentNotes`; author may delete own blog post; `clinics/{id}/holidays/{yyyy-MM-dd}` (public read, admin write). **Not deployed: needs owner approval.** Shared UI moved to `shared/ui` (toast, pill, image field, page frame, format); `FirestoreData` serves admin and doctor areas. **Incident:** repeated production builds/previews today used up the Firestore free read quota ("Quota exceeded" during prerender; the live site may be refused reads until the daily reset). Fix: prerender now reads each collection once per build instead of once per page (~2,000 → ~10 reads a build; verify on the next build)                                                                                                                                                                                                                                                   |
 | 2026-12-07 | Fixes: Payments & booking and admin Site settings section headings sit inside their cards; payment-window hint no longer overlaps the QR field on phones. `npm start`/dev builds fixed (circular import in `environments/`; prod values now in `environment.base.ts`). Hero data no longer creates resources inside a `computed` (NG0602 in dev prerender; prod silently skipped the check). Verified against emulators, no live reads                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
