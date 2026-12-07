@@ -1,0 +1,55 @@
+/** Public catalogue managed by admin (PRD §8.3). */
+
+export interface Clinic {
+  id: string;
+  name: string;
+  slug?: string;
+  status: boolean;
+  location: {
+    address: string;
+    city?: string;
+    state?: string;
+    latitude: number;
+    longitude: number;
+  };
+  timings: ClinicTiming[];
+  phone?: string;
+  photoUrls?: string[];
+}
+
+export interface ClinicTiming {
+  label: string;
+  from?: string;
+  to?: string;
+}
+
+export interface TreatmentCategory {
+  id: string;
+  name: string;
+  slug?: string;
+  details: string;
+  status: boolean;
+  imageUrl?: string;
+}
+
+export interface Treatment {
+  id: string;
+  name: string;
+  slug?: string;
+  details: string;
+  categoryId: string;
+  categoryName?: string;
+  status: boolean;
+  imageUrl?: string;
+}
+
+export interface SiteSettings {
+  heroTitle?: string;
+  heroSubtitle?: string;
+  featuredDoctorId?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  socials?: { instagram?: string; facebook?: string; youtube?: string; linkedin?: string };
+  announcement?: { text: string; active: boolean };
+}

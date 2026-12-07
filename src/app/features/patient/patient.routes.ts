@@ -1,0 +1,38 @@
+import { Routes } from '@angular/router';
+import { requireRole } from '../../core/auth/role.guard';
+import { provideFirestoreFull } from '../../core/firebase/firestore-full.providers';
+import { SignInRouteData } from '../../shared/ui/sign-in.page';
+import { NavItem } from '../../shared/ui/area-shell';
+
+const nav: NavItem[] = [
+  { label: 'Dashboard', path: '/patient' },
+  { label: 'Book', path: '/patient/book' },
+  { label: 'Appointments', path: '/patient/appointments' },
+  { label: 'Records', path: '/patient/records' },
+];
+
+export const PATIENT_ROUTES: Routes = [
+  {
+    path: '',
+    providers: [provideFirestoreFull()],
+    children: [
+      {
+        path: 'sign-in',
+        loadComponent: () => import('../../shared/ui/sign-in.page').then((m) => m.SignInPage),
+        data: {
+          title: 'Patient sign-in',
+          subtitle: 'Book appointments, see your prescriptions and reports.',
+          next: '/patient',
+          deniedMessage: 'Please sign in to continue.',
+        } satisfies SignInRouteData,
+      },
+      {
+        path: '',
+        canMatch: [requireRole('patient', '/patient/sign-in')],
+        loadComponent: () => import('../../shared/ui/area-shell').then((m) => m.AreaShell),
+        data: { areaLabel: 'Patient', nav },
+        loadChildren: () => import('./patient.pages').then((m) => m.PATIENT_PAGES),
+      },
+    ],
+  },
+];

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /patient
+Disallow: /doctor/
+Disallow: /admin
+Disallow: /kitchen-sink
+
+Sitemap: https://dr-shreya-patel.web.app/sitemap.xml
