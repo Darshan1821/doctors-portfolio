@@ -1,0 +1,204 @@
+# Progress tracker
+
+Source of truth for what's done and what's pending. Update in the same commit as the work.
+Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ dropped
+
+**Current phase:** P4 (platform services): code done, waiting on owner setup
+**Last updated:** 2026-12-07
+
+## Summary
+
+| Phase | Status | Done / Total |
+|---|---|---|
+| PRD & decisions | 🟡 | 10 / 11 |
+| P0: Security hotfix | 🟡 | 6 / 8 |
+| P1: Foundation | 🟡 | 11 / 13 |
+| P2: Design system | ✅ | 11 / 11 |
+| P3: Hero redesign | 🟡 | 11 / 13 |
+| P4: Platform services | 🟡 | 10 / 14 |
+| P5: Admin | ⬜ | 0 / 10 |
+| P6: Doctor onboarding & setup | ⬜ | 0 / 10 |
+| P7: Booking | ⬜ | 0 / 14 |
+| P8: Clinical records | ⬜ | 0 / 11 |
+| P9: Engagement & polish | ⬜ | 0 / 11 |
+| P10: Cutover | ⬜ | 0 / 9 |
+
+---
+
+## PRD & decisions
+- ✅ Review current architecture of both repos
+- ✅ PRD v0.1 (merge admin + redesign)
+- ✅ PRD v0.2 (zero-cost; Supabase → Cloudflare Worker)
+- ✅ PRD v0.3 (hero + patient + doctor + admin platform)
+- ✅ PRD v1.0 (owner answers Q11–Q18; reschedule re-approval; EN/GU/HI prescriptions; never delete records)
+- ✅ PRD v1.1 (WhatsApp: free click-to-chat + free 24 h service window; paid templates optional)
+- ✅ ADR-001…007 (ADR-006 R2 superseded by ADR-007 clinic Google Drive)
+- ✅ Free-tier capacity plan (PRD §11)
+- ✅ New repo `doctors-portfolio` cloned; docs moved there; legacy repos left untouched
+- ⬜ Q20: WhatsApp Cloud API number (coexistence vs new number) — needed by P4
+- ✅ Implementation started
+
+## P0: Security hotfix (new repo only; legacy code untouched)
+- ✅ Interim `firestore.rules` compatible with legacy apps (admin claim for all writes; validated create-only `queries`/`feedback`; queries private; default deny)
+- ✅ Rules test suite `tests/rules/` (catalogue, queries, feedback, content, non-admin users, unknown collections)
+- ✅ `scripts/set-admin.mts` (grant/revoke `admin` claim; emulator mode)
+- ✅ `firestore.indexes.json` covering legacy + new queries (+2 indexes found live in the console: `treatments(status,name)`, `blogs(status,createdDate desc)`)
+- ⛔ Run rules tests locally: needs **JDK 21** (machine has 17); CI runs them with Java 21
+- ✅ Owner: service-account key created; `set-admin` run for the admin account (2026-12-07)
+- ⬜ Owner: disable public email/password sign-up in Firebase Auth console
+- ✅ **Rules + indexes deployed** by owner (2026-12-07); live indexes kept; legacy sites smoke-tested OK
+
+## P1: Foundation
+- ✅ Angular 22.3 workspace (Node 24, zoneless, OnPush default, Vitest, TypeScript 6)
+- ✅ Static output (`outputMode: 'static'`): hero prerendered, portals client-rendered; Express/SSR server removed
+- ✅ Firebase JS SDK v13 via DI (`core/firebase`), no AngularFire; Firestore **Lite** for public reads, full SDK only in portals; Auth only in portals
+- ✅ Initial bundle 874 kB → **417 kB raw / 113 kB transfer**
+- ✅ Folder structure: `core/`, `data/`, `shared/`, `features/{hero,patient,doctor,admin}`
+- ✅ `data/` models + repositories (clinics, treatments, doctors, content/settings)
+- ✅ `AuthStore` (Google sign-in, claims → roles) + `requireRole` guard; shared sign-in page; area shells + placeholders
+- ✅ Environments (prod / development→emulators); `firebase.json` (hosting rewrites, cache + security headers, emulators)
+- ✅ ESLint (angular-eslint) + **boundary rules** (areas can't import each other; Firebase only in `data/`/`core/`), verified with a probe
+- ✅ Unit tests: guard, Timestamp conversion, app (5 passing)
+- ✅ CI: lint → test → build, rules tests (Java 21), deploy to **preview channels only** (`next` on main, per-PR previews)
+- ⬜ Owner: add `FIREBASE_SERVICE_ACCOUNT_DR_SHREYA_PATEL` secret to the new GitHub repo
+- ⬜ First commit + push (awaiting owner go-ahead)
+
+## P2: Design system
+- ✅ Tokens `src/styles/_tokens.scss` (brand colours, type, radius, elevation, motion, layout; reduced-motion zeroes durations)
+- ✅ M3 theme via `mat.theme()` from generated brand palettes (olive / sand / gold) + high-contrast overrides; button/card/dialog overrides; cream surfaces
+- ✅ Tailwind v4 with `@theme inline` bridged to the same tokens (`text-olive-dark`, `bg-cream`, `font-display`, …)
+- ✅ Self-hosted fonts: Cormorant Garamond (display), Lato (body), Noto Sans Gujarati + Devanagari (load only when that script appears); Google Fonts removed
+- ✅ `shared/ui`: section heading, skeleton, empty state, status chip (all appointment states), date strip (IST), time-slot picker, confirm dialog + `Confirm` service, responsive image, Material area shell (sidenav → drawer on mobile, user menu, skip link)
+- ✅ Motion: `appReveal` directive (SSR-safe, reduced-motion aware), `enter-fade-up` / `enter-scale` / `leave-fade` for `animate.enter/leave`, view-transition route fades
+- ✅ Print base: `app-print-page` (A4/A5 `@page`, paper preview, Print/Save as PDF)
+- ✅ Image pipeline: `npm run images` (sharp → AVIF + WebP, responsive widths, manifest). Legacy assets **17.1 MB → ~1.4 MB WebP across all widths**
+- ✅ Contrast audit: all text pairs ≥ 4.5:1; added `--app-gold-text` (#7d6020, 5.3:1) since brand gold is 2.2:1 (decorative only); olive kept for large text
+- ✅ Hero shell + interim home themed (prerendered with live data)
+- ✅ Owner review of `/kitchen-sink` (approved 2026-12-07)
+
+## P3: Hero redesign
+- ✅ Hero shell: sticky header with active-page nav (multi-page site, so scroll-spy dropped), accessible mobile menu, footer, mobile Call/WhatsApp/Book bar, desktop WhatsApp FAB, settings announcement bar
+- ✅ Home split into 8 sections (hero, about doctor, philosophy, treatments, how it works, clinics, testimonials, contact)
+- ✅ Treatments: `/treatments`, `/treatments/:category`, `/treatments/:category/:treatment` (slugs) + legacy `/treatment?categoryId=` and `/home`, `/feedback` redirects
+- ✅ Doctors directory + profile (legacy doctor doc mapped through a PII-dropping adapter; unit-tested)
+- ✅ Clinics page (timings, directions, doctors per clinic)
+- ✅ FAQ page (Material accordion; hidden from nav until FAQs exist)
+- ✅ Blog list + post (plain-text body; rich text with P6 editor; hidden from nav until posts exist)
+- ✅ Contact + Ask-the-doctor forms: Signal Forms, rule-matched validation, honeypot, Turnstile widget + Worker submission with idempotency key (active once `workerApiUrl`/`turnstileSiteKey` are set; until then the direct Firestore write is used)
+- ✅ Settings-driven contacts/announcement/featured doctor, with defaults from the current site
+- ✅ SEO: per-page title/description/canonical/OG/Twitter, JSON-LD (WebSite, Physician, MedicalClinic, MedicalTherapy, FAQPage, BlogPosting, BreadcrumbList), sitemap.xml (30 URLs), robots.txt, 33 prerendered routes, TransferState hydration with background refresh
+- ✅ `queries.doctorId` rule deployed with rules v3 (2026-12-07)
+- ⬜ Lighthouse targets (run on a preview channel once CI secret exists)
+- ✅ Owner review of the public site (button icon spacing fixed after review)
+
+## P4: Platform services
+- ✅ Owner: Cloudflare account, Turnstile keys, KV namespace; Worker deployed at `https://doctors-portfolio-api.doctors-portfolio.workers.dev` (preview URLs off)
+- ✅ Owner: service account, clinic Google OAuth (Gmail + Drive), Cloudinary keys stored as Worker secrets. End-to-end verified from `localhost:4200`: Turnstile → Worker → `queries` write → email from the clinic Gmail. (`GITHUB_TOKEN` for the nightly rebuild not set yet: optional until cutover)
+- ✅ Worker scaffold `workers/api`: router, CORS (site + preview channels), ID-token verify (jose, Google JWKS), Firestore REST client (commit/transforms/query), service-account + Gmail token cache (memory → KV), JSON errors, idempotency via `Idempotency-Key` = document id
+- ✅ Forms endpoints: `/forms/contact`, `/forms/ask-doctor`, `/forms/app-feedback` (honeypot, Turnstile, validation mirrors rules, legacy-compatible `queries` fields); site contact form switched behind `WorkerApi`
+- ✅ Email: `EmailProvider` → Gmail API (`gmail.send`), RFC 2047 headers, header-injection guard, daily cap (150) with console fallback in dev
+- 🟡 Notifications: Worker fan-out (in-app `notifications/{uid}/items`, FCM HTTP v1 with dead-token pruning, email) ✅ · client token registration + bell UI ⬜ (with P7 portal screens)
+- ✅ Private file endpoints: `POST /files` (certificate/report, ≤10 MB, magic-byte sniffing), `GET /files/:id` (owner, care-linked doctor, admin for certificates only; 404 otherwise; `no-store`). Stored in the clinic's Google Drive behind a `FileStore` interface (ADR-007; R2 dropped because it requires a card)
+- 🟡 Cloudinary signed uploads: `/uploads/cloudinary-signature` with per-role folders ✅ · delete unsigned presets ⬜ (moved to P10: the legacy admin portal still uses them)
+- 🟡 Cron triggers: `*/15` Gmail health check, nightly `repository_dispatch` rebuild ✅ · booking housekeeping ⬜ (P7)
+- ✅ Google sign-in; AuthStore; role guards (built in P1)
+- ✅ Rules v3: new platform collections added (users, notifications, doctorApplications, slotLocks, appointments, careLinks, patients, prescriptions, reports, clinicalNotes, templates, medicines/protocols, appFeedback, auditLog), doctor self-edit on `doctors`, doctor FAQ/blog authoring and query inbox; legacy blocks unchanged. 30 emulator tests pass. Deployed by owner 2026-12-07 (rules only; indexes unchanged)
+- ✅ Migration script v3, additive stage (`npm run migrate`, dry-run default): stored slugs, doctor `uid` link, `queries.doctorUid`, FAQ/blog `authorUid`, PII-free testimonials from published feedback; idempotent (verified on emulator). Applied to production by owner 2026-12-07: 33 writes (22 catalogue slugs, doctor slug + uid link, 9 testimonials); validated: all slugs present/unique and equal to existing URLs, testimonials PII-free and rendering on the new home page
+- ✅ Worker tests (31: auth, forms, files, Drive store, codec, email, signing, token cache) + CI jobs (typecheck/test; deploy on `main` when Cloudflare secrets exist; rebuild on `repository_dispatch`)
+- ➖ Delete Supabase project + `supabase/`: moved to P10 (the legacy site still calls it; the new repo never had `supabase/`)
+
+## P5: Admin
+- ⬜ Admin shell + dashboard
+- ⬜ Doctor approvals (review, approve/reject, suspend)
+- ⬜ Clinics CRUD
+- ⬜ Treatments + categories CRUD
+- ⬜ General queries triage
+- ⬜ App feedback
+- ⬜ Testimonial / blog / FAQ moderation
+- ⬜ Site settings
+- ⬜ Users & admin grants
+- ⬜ Audit log viewer
+
+## P6: Doctor onboarding & setup
+- ⬜ Registration form + certificate upload
+- ⬜ Pending / rejected / approved states
+- ⬜ Profile editor + publish
+- ⬜ Assign clinics
+- ⬜ Assign treatments
+- ⬜ Weekly schedules per clinic + online hours
+- ⬜ Leaves / blocked slots
+- ⬜ Payment settings (business UPI, QR) + booking policy
+- ⬜ Queries inbox
+- ⬜ FAQs + blogs authoring
+
+## P7: Booking
+- ⬜ Slot calculator (IST) + tests
+- ⬜ Worker booking state machine + tests (+ concurrency test)
+- ⬜ Patient onboarding (profile, consent)
+- ⬜ Patient: find slot → hold → UPI checkout → UTR
+- ⬜ Pay-at-clinic path
+- ⬜ Patient dashboard + appointment detail + status timeline
+- ⬜ Reschedule once / cancel (cutoffs)
+- ⬜ Doctor requests inbox (verify & confirm / reject)
+- ⬜ Doctor calendar day/week/month + drag reschedule
+- ⬜ Doctor cancel + refund tracking
+- ⬜ Walk-in / phone booking
+- ⬜ Leave bulk reschedule/cancel
+- ⬜ Reminders (24 h / 2 h) + add-to-calendar
+- ⬜ E2E booking test (Playwright)
+
+## P8: Clinical records
+- ⬜ Care links + patient list
+- ⬜ Patient chart (timeline)
+- ⬜ Prescription writer (Ayurvedic sections)
+- ⬜ Medicine master + protocols + copy last Rx
+- ⬜ Prescription template designer per clinic (live preview, versioning)
+- ⬜ Finalize Rx (immutable, verify code)
+- ⬜ Print routes: Rx, receipt, report cover
+- ⬜ Rx verification page `/rx/:code`
+- ⬜ Reports upload (doctor) + view (patient)
+- ⬜ Private clinical notes
+- ⬜ Patient records page (past appointments, Rx, reports)
+
+## P9: Engagement & polish
+- ⬜ Appointment feedback + doctor reply + testimonial approval
+- ⬜ Family members
+- ⬜ Health profile + intake forms
+- ⬜ Patient uploads of previous reports
+- ⬜ Prakriti quiz (hero) + save to profile
+- ⬜ Notification centre
+- ⬜ PWA (install, offline last Rx)
+- ⬜ Today's queue (check-in, running-late notice)
+- ⬜ Payments ledger + CSV
+- ⬜ Analytics dashboard
+- ⬜ DPDP: data export, deletion request, claim walk-in records
+
+## P10: Cutover
+- ⬜ Redirect `admin-portal-76` → `/admin`
+- ⬜ CSP + security headers
+- ⬜ Playwright suite in CI
+- ⬜ Remove `firebase-debug.log`; `.gitignore`
+- ⬜ README + runbooks (free-tier limits, key rotation, backups)
+- ⬜ Privacy policy & terms pages
+- ⬜ Archive `admin-portal` repo
+- ⬜ Delete Cloudinary unsigned upload presets (after the legacy admin portal is retired)
+- ⬜ Delete the Supabase project (after the legacy site is retired)
+
+## Change log
+| Date | Change |
+|---|---|
+| 2026-12-07 | Doctor name → "Dr. Shreya Patel" (owner): `npm run rename-doctor` (dry-run default; sets `lastName`, moves `slug` to `shreya-patel`, keeps the old one in `previousSlugs`; verified on the emulator). `/doctors/<old-slug>` redirects in the browser. **Owner to run `--apply` on production** (the local key now gets "insufficient permissions"). Empty FAQ/blog pages are `noindex` and left out of the sitemap (28 URLs); "About <category>" and profile category links are 44px targets |
+| 2026-12-07 | UI review (ui-ux-pro checklist + axe-core 4.14 on 11 pages × 375/1280px). Fixed: footer headings contrast 3.1→4.7:1 (new `--app-gold-on-dark`); header/footer exposed as banner/contentinfo landmarks, floating WhatsApp inside the "Quick contact" nav; all Material buttons 44px, icon buttons 48px, nav links/footer links/treatment chips ≥44px, breadcrumbs ≥24px; heading order (cards on /clinics and /doctors are h2, empty state h2); header tagline 11.2→12px; patient/doctor/admin sign-in page restyled (brand card, 48px Google button with official G mark, privacy hint). Result: 0 axe violations, no horizontal scroll, one h1 per page |
+| 2026-12-07 | Removed the separate `/contact` page and its header link (owner: the home page already has the contact form, and Call/WhatsApp are always on screen); `/contact` now redirects to `/#contact` in the browser. 33 prerendered routes, sitemap 30 URLs. Fixed invisible headings on dark bands: global `h1–h3` styles moved into `@layer base` so Tailwind colour utilities win; closing CTA band spacing evened out (32/48px padding, buttons stacked full-width on phones) |
+| 2026-12-07 | Home hero redesign: gold hairline eyebrow, gold-divided stats (one row on phones), Panchakarma mandala in a gold-ringed medallion shown on all screens (above the text on phones; outer ring drifts only without reduced motion). Lotus logo appears once, in the header, using a new trimmed `logo-mark` asset (generated by `npm run images`). Home clinics band: photo frames both edges (mirrored) instead of only the left |
+| 2026-12-07 | Designed backgrounds restored: home sections and every inner-page header use the original art (shared `app-backdrop`, cream wash tuned per image for AA text contrast; clinics header gets a stronger wash on phones) |
+| 2026-12-07 | Testimonials: fixed empty stars (Lucide owns the SVG `class`); home shows 3 featured + overall rating (phones: swipe row); long reviews clamped to 5 lines with accessible "Read more"; new `/testimonials` page (masonry, prerendered, footer link); 34 routes |
+| 2026-12-07 | Migration v3 (additive) applied to production and validated; Dr. Shreya linked to auth uid |
+| 2026-12-07 | **Incident (~minutes):** a `firebase deploy` run from the legacy `shreya-portfolio` folder published its expired starter rules (deny-all since 2026-02-15), so the live site/admin couldn't read data. Fixed by deploying rules v3 from `doctors-portfolio`; public reads verified 200, private collections 403. `firestore.indexes.json` now mirrors the 8 live indexes exactly. Rule: deploy only from `doctors-portfolio` |
+| 2026-12-07 | Worker deployed and configured by owner; site `workerApiUrl` + Turnstile site key set; contact form verified end to end (spam check, Firestore write, Gmail notification) |
+| 2026-12-07 | Owner found R2 needs a card → private files moved to the clinic Google Drive (ADR-007, PRD v1.2); Gmail + Drive share one clinic OAuth token; 31 Worker tests |
+| 2026-12-07 | P3 approved (button icons fixed). P4 code: `workers/api` (forms, Gmail, notifications, R2 files, Cloudinary signing, crons; 28 tests), `WorkerApi` + Turnstile on the site, rules v3 additive (30 rules tests), additive migration script, CI worker jobs |
+| 2026-12-06 | Tracker created; PRD v0.1 → v0.2 (zero-cost) → v0.3 (four-area platform) |
+| 2026-12-07 | P2 approved. P3 hero redesign built: 11 pages, 33 prerendered routes, SEO/JSON-LD/sitemap, contact + ask-the-doctor forms, legacy redirects; headless-Chrome check: no console/hydration errors, no mobile overflow |
+| 2026-12-07 | P0 rules deployed by owner. P2 design system built (theme, tokens, Tailwind, fonts, primitives, motion, print, images, contrast audit) |
+| 2026-12-06 | PRD v1.0/v1.1; new repo bootstrapped; P0 rules + tests + admin script; P1 foundation (Angular 22 skeleton, data layer, auth, lint boundaries, CI) |
