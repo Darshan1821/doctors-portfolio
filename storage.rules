@@ -1,0 +1,9 @@
+rules_version = '2';
+// Cloud Storage for Firebase needs the Blaze plan, so it is not used (ADR-006).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

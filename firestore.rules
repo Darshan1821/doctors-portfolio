@@ -1,0 +1,303 @@
+rules_version = '2';
+
+// =============================================================================
+// RULES v3 (P4) = P0 interim rules for the LEGACY collections + the new
+// platform collections (PRD §8.3, §9).
+//
+// The legacy apps (doctor-portfolio + admin-portal) keep working unchanged:
+// every block they use keeps its P0 behaviour, and everything added for the
+// new platform is ADDITIVE (new collections, or new doctor-only permissions).
+//
+//   * Server-side writes (bookings, slot locks, reports, notifications, claims)
+//     come from the Cloudflare Worker's service account, which bypasses rules;
+//     those collections are therefore read-only or closed here.
+//   * Admin never gets clinical data (appointments, prescriptions, patients,
+//     reports, clinical notes).
+//   * Medical records are never deleted (owner decision).
+//
+// Known interim exposures, removed at cutover (P10) after the migration script
+// has run (marked "LEGACY COMPAT" below):
+//   * `doctors` and catalogue are fully public-readable (legacy site lists
+//     them without a status filter);
+//   * published `feedback` (with patient contact fields) is public-readable,
+//     and the legacy feedback form publishes immediately (status: true);
+//   * `queries` accept public creates (the Worker replaces this).
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+    function isDoctor() {
+      return signedIn() && request.auth.token.doctor == true;
+    }
+    /** A care link exists between the calling doctor and this patient (PRD §4). */
+    function careLinked(patientId) {
+      return isDoctor() && exists(/databases/$(database)/documents/careLinks/$(me() + '_' + patientId));
+    }
+    /** Only these keys change in this update. */
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    /** `key` is not added, removed or changed by this update. */
+    function unchanged(key) {
+      return request.resource.data.get(key, null) == resource.data.get(key, null);
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function isStr(v, lo, hi) {
+      return v is string && v.size() >= lo && v.size() <= hi;
+    }
+    function isEmail(v) {
+      return isStr(v, 3, 254) && v.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+    function isPhone(v) {
+      return isStr(v, 7, 20) && v.matches('^[+0-9 ()-]+$');
+    }
+
+    // ---------- catalogue (interim: public read, admin write) ----------
+    match /clinics/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /treatment-categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /treatments/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /doctors/{id} {
+      allow read: if true; // LEGACY COMPAT: becomes `published == true || owner || admin` at cutover
+      allow write: if isAdmin();
+      // The Worker creates the profile on approval; the doctor edits profile fields only
+      // (never status, uid or approval data).
+      allow update: if isDoctor() && id == me() && onlyChanges([
+                      'firstName', 'lastName', 'slug', 'photoUrl', 'designation', 'qualifications', 'bio',
+                      'experienceYears', 'patientsTreated', 'specializations', 'languages',
+                      'clinicIds', 'treatmentIds', 'fees', 'published', 'updatedAt']);
+
+      // UPI ID, QR, booking policy: the doctor only (the Worker reads it for checkout).
+      match /private/{docId} {
+        allow read, write: if isDoctor() && id == me();
+      }
+      // Public so patients' browsers can compute free slots (PRD §8.7); no PII.
+      match /schedules/{locationId} {
+        allow read: if true;
+        allow write: if isDoctor() && id == me();
+      }
+      match /leaves/{leaveId} {
+        allow read: if true;
+        allow create, update, delete: if isDoctor() && id == me();
+      }
+    }
+
+    // ---------- content ----------
+    match /faqs/{id} {
+      allow read: if resource.data.active == true || isAdmin()
+                  || (isDoctor() && resource.data.authorUid == me());
+      allow write: if isAdmin();
+      allow create: if isDoctor() && request.resource.data.authorUid == me();
+      allow update: if isDoctor() && resource.data.authorUid == me() && unchanged('authorUid');
+    }
+    match /blogs/{id} {
+      allow read: if resource.data.status == true || isAdmin()
+                  || (isDoctor() && resource.data.authorUid == me());
+      allow write: if isAdmin();
+      allow create: if isDoctor() && request.resource.data.authorUid == me();
+      allow update: if isDoctor() && resource.data.authorUid == me() && unchanged('authorUid');
+    }
+    match /testimonials/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- public submissions (create-only, validated) ----------
+    match /queries/{id} {
+      // doctorId (optional): "Ask the doctor" on a public doctor profile (HERO-7).
+      allow create: if incoming().keys().hasOnly(
+                         ['patientName', 'patientEmail', 'patientMobileNo', 'message', 'status', 'createdAt',
+                          'doctorId'])
+                    && incoming().keys().hasAll(
+                         ['patientName', 'patientEmail', 'patientMobileNo', 'message', 'status', 'createdAt'])
+                    && isStr(incoming().patientName, 2, 100)
+                    && isEmail(incoming().patientEmail)
+                    && isPhone(incoming().patientMobileNo)
+                    && isStr(incoming().message, 2, 2000)
+                    && incoming().status == 'pending'
+                    && incoming().createdAt == request.time
+                    && (!('doctorId' in incoming())
+                        || (isStr(incoming().doctorId, 1, 128)
+                            && exists(/databases/$(database)/documents/doctors/$(incoming().doctorId))));
+      allow read, update, delete: if isAdmin();
+      // "Ask the doctor" questions addressed to this doctor (doctorUid set by the Worker/migration).
+      allow read: if isDoctor() && resource.data.doctorUid == me();
+      allow update: if isDoctor() && resource.data.doctorUid == me()
+                    && onlyChanges(['status', 'reply', 'repliedAt', 'updatedAt']);
+    }
+
+    match /feedback/{id} {
+      // Interim: legacy site shows published feedback and publishes on submit.
+      allow read: if resource.data.status == true || isAdmin();
+      allow create: if incoming().keys().hasOnly(
+                         ['patientName', 'patientEmail', 'patientMobileNo', 'ratings', 'details',
+                          'doctorId', 'doctorName', 'clinicId', 'clinicName', 'status', 'createdAt'])
+                    && incoming().keys().hasAll(
+                         ['patientName', 'ratings', 'details', 'doctorId', 'clinicId', 'status'])
+                    && isStr(incoming().patientName, 2, 100)
+                    && (!('patientEmail' in incoming()) || isStr(incoming().patientEmail, 0, 254))
+                    && (!('patientMobileNo' in incoming()) || isStr(incoming().patientMobileNo, 0, 20))
+                    && incoming().ratings is int && incoming().ratings >= 1 && incoming().ratings <= 5
+                    && isStr(incoming().details, 2, 2000)
+                    && isStr(incoming().doctorId, 1, 64)
+                    && isStr(incoming().clinicId, 1, 64)
+                    && (!('doctorName' in incoming()) || isStr(incoming().doctorName, 0, 120))
+                    && (!('clinicName' in incoming()) || isStr(incoming().clinicName, 0, 200))
+                    && incoming().status is bool
+                    && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+      allow update, delete: if isAdmin();
+      // v3 feedback (written by the Worker): the patient and the doctor see it; the doctor may reply.
+      allow read: if signedIn() && (resource.data.patientAccountUid == me() || resource.data.doctorUid == me());
+      allow update: if isDoctor() && resource.data.doctorUid == me()
+                    && onlyChanges(['doctorReply', 'repliedAt']);
+    }
+
+    // =========================================================================
+    // New platform collections (v3). Not used by the legacy apps.
+    // =========================================================================
+
+    // ---------- accounts ----------
+    match /users/{uid} {
+      allow read: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me()
+                            && request.resource.data.keys().hasOnly(
+                                 ['name', 'email', 'phone', 'photoUrl', 'language', 'notificationPrefs',
+                                  'createdAt', 'updatedAt'])
+                            && (!('name' in request.resource.data) || isStr(request.resource.data.name, 1, 100))
+                            && (!('phone' in request.resource.data) || isPhone(request.resource.data.phone))
+                            && (!('language' in request.resource.data)
+                                || request.resource.data.language in ['en', 'gu', 'hi']);
+      // Browser push registrations; the Worker prunes dead ones.
+      match /fcmTokens/{token} {
+        allow read, delete: if signedIn() && uid == me();
+        allow create: if signedIn() && uid == me() && token.size() < 512
+                      && request.resource.data.keys().hasOnly(['createdAt', 'userAgent']);
+      }
+    }
+
+    match /notifications/{uid}/items/{id} {
+      allow read: if signedIn() && uid == me();
+      allow update: if signedIn() && uid == me() && onlyChanges(['read'])
+                    && request.resource.data.read is bool;
+    }
+
+    // ---------- doctor onboarding (PRD §6.3) ----------
+    match /doctorApplications/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      // The applicant writes while pending; approval/rejection is the Worker's (admin) job.
+      allow create: if signedIn() && uid == me()
+                    && request.resource.data.status == 'pending'
+                    && !('reviewNote' in request.resource.data)
+                    && !('reviewedBy' in request.resource.data);
+      allow update: if signedIn() && uid == me()
+                    && resource.data.status == 'pending'
+                    && request.resource.data.status == 'pending'
+                    && unchanged('reviewNote') && unchanged('reviewedBy');
+    }
+
+    // ---------- booking (P7; every transition goes through the Worker) ----------
+    match /slotLocks/{id} {
+      allow read: if true; // status + times only, no PII
+    }
+    match /appointments/{id} {
+      allow read: if signedIn()
+                  && (resource.data.patientAccountUid == me() || resource.data.doctorUid == me());
+      match /events/{eventId} {
+        allow read: if signedIn()
+                    && (get(/databases/$(database)/documents/appointments/$(id)).data.patientAccountUid == me()
+                        || get(/databases/$(database)/documents/appointments/$(id)).data.doctorUid == me());
+      }
+    }
+    match /careLinks/{id} {
+      // id = doctorUid_patientId
+      allow read: if isDoctor() && id.matches('^' + me() + '_.+$');
+    }
+
+    // ---------- clinical (never admin, never deleted) ----------
+    match /patients/{id} {
+      allow read: if signedIn()
+                  && (resource.data.accountUid == me() || resource.data.ownerUid == me() || careLinked(id));
+      // Self profile (accountUid = me) or a family member managed by me (ownerUid = me).
+      allow create: if signedIn()
+                    && request.resource.data.ownerUid == me()
+                    && request.resource.data.get('accountUid', null) in [me(), null]
+                    && isStr(request.resource.data.name, 1, 100);
+      allow update: if signedIn()
+                    && (resource.data.accountUid == me() || resource.data.ownerUid == me())
+                    && unchanged('accountUid') && unchanged('ownerUid');
+    }
+    match /prescriptions/{id} {
+      allow read: if signedIn()
+                  && ((resource.data.patientAccountUid == me() && resource.data.status == 'final')
+                      || resource.data.doctorUid == me());
+      // Drafts only; finalising (freeze + verify code) is done by the Worker.
+      allow create: if isDoctor() && request.resource.data.doctorUid == me()
+                    && request.resource.data.status == 'draft'
+                    && careLinked(request.resource.data.patientId);
+      allow update: if isDoctor() && resource.data.doctorUid == me()
+                    && resource.data.status == 'draft'
+                    && request.resource.data.status == 'draft'
+                    && unchanged('doctorUid') && unchanged('patientId') && unchanged('patientAccountUid');
+    }
+    match /reports/{id} {
+      allow read: if signedIn()
+                  && (resource.data.patientAccountUid == me() || careLinked(resource.data.patientId));
+    }
+    match /clinicalNotes/{id} {
+      allow read: if isDoctor() && resource.data.doctorUid == me() && careLinked(resource.data.patientId);
+      allow create: if isDoctor() && request.resource.data.doctorUid == me()
+                    && careLinked(request.resource.data.patientId);
+      allow update: if isDoctor() && resource.data.doctorUid == me()
+                    && unchanged('doctorUid') && unchanged('patientId');
+    }
+
+    // ---------- doctor workspace ----------
+    match /prescriptionTemplates/{id} {
+      // id = doctorUid_clinicId
+      allow read, write: if isDoctor() && id.matches('^' + me() + '_.+$');
+    }
+    match /medicines/{uid}/items/{id} {
+      allow read, write: if isDoctor() && uid == me();
+    }
+    match /protocols/{uid}/items/{id} {
+      allow read, write: if isDoctor() && uid == me();
+    }
+
+    // ---------- admin-only views (Worker writes) ----------
+    match /appFeedback/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && onlyChanges(['status', 'updatedAt']);
+    }
+    match /auditLog/{id} {
+      allow read: if isAdmin();
+    }
+
+    // `files/{id}` (private-file metadata) is Worker-only: no client access.
+    // Everything else is denied by default.
+  }
+}
