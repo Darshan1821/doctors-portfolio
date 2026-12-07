@@ -1,0 +1,144 @@
+{
+  "about-bg": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1536
+    ]
+  },
+  "about-divider-one": {
+    "width": 1278,
+    "height": 259,
+    "widths": [
+      480,
+      960,
+      1278
+    ]
+  },
+  "bone": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1024
+    ]
+  },
+  "clinic-bg": {
+    "width": 1248,
+    "height": 832,
+    "widths": [
+      480,
+      960,
+      1248
+    ]
+  },
+  "clinic-divider": {
+    "width": 1280,
+    "height": 320,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "doctor": {
+    "width": 585,
+    "height": 1024,
+    "widths": [
+      480,
+      585
+    ]
+  },
+  "feedback-bg": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1536
+    ]
+  },
+  "footer-divider": {
+    "width": 1280,
+    "height": 714,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "home-bg": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1536
+    ]
+  },
+  "liver": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1024
+    ]
+  },
+  "logo": {
+    "width": 612,
+    "height": 408,
+    "widths": [
+      480,
+      612
+    ]
+  },
+  "logo-mark": {
+    "width": 294,
+    "height": 237,
+    "widths": [
+      96,
+      192,
+      294
+    ]
+  },
+  "panchakarma": {
+    "width": 1280,
+    "height": 853,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "testimonial-bg": {
+    "width": 1248,
+    "height": 832,
+    "widths": [
+      480,
+      960,
+      1248
+    ]
+  },
+  "treatment-divider": {
+    "width": 1280,
+    "height": 35,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "treatments-bg": {
+    "width": 1248,
+    "height": 832,
+    "widths": [
+      480,
+      960,
+      1248
+    ]
+  }
+}
