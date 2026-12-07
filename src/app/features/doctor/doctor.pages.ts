@@ -8,8 +8,16 @@ export const DOCTOR_PAGES: Routes = [
     loadComponent: () => import('./pages/dashboard.page').then((m) => m.DoctorDashboardPage),
     title: 'Dashboard',
   },
-  { path: 'calendar', loadComponent: placeholder, data: { title: 'Calendar', phase: 'P7' } },
-  { path: 'requests', loadComponent: placeholder, data: { title: 'Requests', phase: 'P7' } },
+  {
+    path: 'calendar',
+    loadComponent: () => import('./pages/calendar.page').then((m) => m.DoctorCalendarPage),
+    title: 'Calendar',
+  },
+  {
+    path: 'requests',
+    loadComponent: () => import('./pages/requests.page').then((m) => m.DoctorRequestsPage),
+    title: 'Requests',
+  },
   { path: 'patients', loadComponent: placeholder, data: { title: 'Patients', phase: 'P8' } },
   {
     path: 'questions',

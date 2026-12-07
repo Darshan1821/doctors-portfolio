@@ -190,7 +190,15 @@ export class SignInPage {
   });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly nextPath = computed(() => this.data().next);
+  private readonly returnTo = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('next'))), {
+    initialValue: null,
+  });
+  /** The page the guard stopped, if it is inside this area (never another site). */
+  protected readonly nextPath = computed(() => {
+    const base = this.data().next;
+    const back = this.returnTo();
+    return back && back.startsWith(`${base}/`) && !back.startsWith('//') ? back : base;
+  });
 
   async signIn(): Promise<void> {
     this.busy.set(true);

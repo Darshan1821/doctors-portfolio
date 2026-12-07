@@ -12,7 +12,8 @@ import { fileStore } from '../storage/file-store';
  */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-export type FilePurpose = 'certificate' | 'report';
+/** `payment`: a patient's UPI screenshot, readable by them and the appointment's doctor. */
+export type FilePurpose = 'certificate' | 'report' | 'payment';
 
 export interface FileMeta {
   /** Storage reference (Drive file id). */
@@ -20,6 +21,7 @@ export interface FileMeta {
   purpose: FilePurpose;
   ownerUid: string;
   patientId: string | null;
+  appointmentId?: string | null;
   name: string;
   type: string;
   size: number;
@@ -32,13 +34,25 @@ const ALLOWED_TYPES: Record<string, (b: Uint8Array) => boolean> = {
   'image/webp': (b) => ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 12) === 'WEBP',
 };
 
-/** `POST /files?purpose=certificate|report[&patientId=]` with the raw file as body. */
+/**
+ * `POST /files?purpose=certificate|report|payment[&patientId=][&appointmentId=]`
+ * with the raw file as body.
+ */
 export const uploadFile: Handler = async (c) => {
   const caller = await requireCaller(c.request, c.env);
   const purpose = c.url.searchParams.get('purpose');
-  if (purpose !== 'certificate' && purpose !== 'report') throw badRequest('Unknown file purpose.');
+  if (purpose !== 'certificate' && purpose !== 'report' && purpose !== 'payment')
+    throw badRequest('Unknown file purpose.');
   const patientId = c.url.searchParams.get('patientId');
+  const appointmentId = c.url.searchParams.get('appointmentId');
   const db = new Firestore(c.env);
+
+  if (purpose === 'payment') {
+    if (!appointmentId || !/^[A-Za-z0-9_-]{1,128}$/.test(appointmentId))
+      throw badRequest('appointmentId is required.');
+    const appt = (await db.get(`appointments/${appointmentId}`))?.data;
+    if (!appt || appt['patientAccountUid'] !== caller.uid) throw forbidden();
+  }
 
   if (purpose === 'report') {
     if (!patientId || !/^[A-Za-z0-9_-]{1,128}$/.test(patientId))
@@ -47,7 +61,8 @@ export const uploadFile: Handler = async (c) => {
   }
 
   const type = (c.request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-  const sniff = ALLOWED_TYPES[type];
+  const sniff =
+    purpose === 'payment' && type === 'application/pdf' ? undefined : ALLOWED_TYPES[type];
   if (!sniff)
     throw new HttpError(415, 'unsupported_media_type', 'Upload a PDF, JPEG, PNG or WebP file.');
   const declared = Number(c.request.headers.get('content-length') ?? 0);
@@ -71,6 +86,7 @@ export const uploadFile: Handler = async (c) => {
       purpose,
       ownerUid: caller.uid,
       patientId: patientId ?? null,
+      appointmentId: purpose === 'payment' ? appointmentId : null,
       name,
       type,
       size: bytes.byteLength,
@@ -110,6 +126,11 @@ export const downloadFile: Handler = async (c) => {
 export async function canRead(db: Firestore, caller: Caller, meta: FileMeta): Promise<boolean> {
   if (meta.ownerUid === caller.uid) return true;
   if (meta.purpose === 'certificate') return caller.admin; // admin reviews doctor applications
+  if (meta.purpose === 'payment') {
+    if (!caller.doctor || !meta.appointmentId) return false;
+    const appt = (await db.get(`appointments/${meta.appointmentId}`))?.data;
+    return appt?.['doctorUid'] === caller.uid;
+  }
   // Reports: never admin (PRD §4), only the patient account/guardian or a care-linked doctor.
   return !!meta.patientId && (await canAccessPatient(db, caller, meta.patientId));
 }

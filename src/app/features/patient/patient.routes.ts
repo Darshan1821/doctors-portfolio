@@ -1,4 +1,5 @@
 import {
+  LucideUserRound,
   LucideCalendarDays,
   LucideCalendarPlus,
   LucideFileText,
@@ -9,18 +10,21 @@ import { requireRole } from '../../core/auth/role.guard';
 import { provideFirestoreFull } from '../../core/firebase/firestore-full.providers';
 import { SignInRouteData } from '../../shared/ui/sign-in.page';
 import { NavItem } from '../../shared/ui/area-shell';
+import { FirestoreData } from '../../data/firestore-data';
+import { PatientStore } from './data/patient-store';
 
 const nav: NavItem[] = [
   { label: 'Dashboard', path: '/patient', icon: LucideLayoutDashboard },
   { label: 'Book', path: '/patient/book', icon: LucideCalendarPlus },
   { label: 'Appointments', path: '/patient/appointments', icon: LucideCalendarDays },
   { label: 'Records', path: '/patient/records', icon: LucideFileText },
+  { label: 'My details', path: '/patient/profile', icon: LucideUserRound },
 ];
 
 export const PATIENT_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideFirestoreFull()],
+    providers: [provideFirestoreFull(), FirestoreData, PatientStore],
     children: [
       {
         path: 'sign-in',

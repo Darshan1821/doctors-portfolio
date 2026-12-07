@@ -117,7 +117,7 @@ import { Crumb } from '../ui/page-header';
               }
             </ul>
             <div class="flex flex-wrap gap-3 pt-2">
-              <a matButton="filled" routerLink="/patient">
+              <a matButton="filled" routerLink="/patient/book" [queryParams]="{ doctor: d.id }">
                 <svg lucideCalendarCheck matButtonIcon [size]="18" aria-hidden="true"></svg>Book
                 with {{ d.firstName }}
               </a>

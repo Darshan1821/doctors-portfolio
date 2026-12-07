@@ -8,6 +8,9 @@ import { PortalPage } from '../../../shared/ui/portal-page';
 import { DoctorSettings, Question, WeeklySchedule } from '../data/doctor-models';
 import { DoctorWorkspace } from '../data/workspace';
 import { WorkspaceGate } from '../ui/workspace-gate';
+import { DoctorBookings } from '../data/bookings';
+import { ACTIVE_STATUSES } from '../../../data/booking/types';
+import { todayIst } from '../../../shared/time/ist';
 
 interface Step {
   label: string;
@@ -80,12 +83,20 @@ interface Step {
           <section class="panel" aria-labelledby="ready">
             <h2 id="ready" class="m-0 text-2xl">Your practice is set up</h2>
             <p class="m-0 text-ink-soft">
-              Patients can find your profile. Online booking opens in the next release.
+              Patients can find your profile and book the times you have opened.
             </p>
           </section>
         }
 
         <section class="tiles" aria-label="At a glance">
+          <a routerLink="/doctor/calendar" class="tile">
+            <span class="num">{{ todayCount() ?? '–' }}</span>
+            <span>Appointments today</span>
+          </a>
+          <a routerLink="/doctor/requests" class="tile" [class.alert]="!!waiting()">
+            <span class="num">{{ waiting() ?? '–' }}</span>
+            <span>Waiting on you</span>
+          </a>
           <a routerLink="/doctor/questions" class="tile">
             <span class="num">{{ openQuestions() ?? '–' }}</span>
             <span>Open questions</span>
@@ -167,6 +178,9 @@ interface Step {
     .tile:hover {
       border-color: var(--app-olive);
     }
+    .tile.alert {
+      border-left: 4px solid var(--app-gold, #c8a24a);
+    }
     .num {
       font-family: var(--app-font-display);
       font-size: 2.25rem;
@@ -183,16 +197,19 @@ interface Step {
 export class DoctorDashboardPage {
   private readonly ws = inject(DoctorWorkspace);
   private readonly data = inject(FirestoreData);
+  private readonly bookings = inject(DoctorBookings);
 
   private readonly extras = resource({
     params: () => (this.ws.id() ? { id: this.ws.id(), uid: this.ws.uid() } : undefined),
     loader: async ({ params }) => {
-      const [schedules, settings, questions] = await Promise.all([
+      const [schedules, settings, questions, today, waiting] = await Promise.all([
         this.data.cachedList<WeeklySchedule>(`doctors/${params.id}/schedules`),
         this.data.cachedGet<DoctorSettings>(`doctors/${params.id}/private/settings`),
         this.data.cachedList<Question>('queries', { where: [['doctorUid', '==', params.uid]] }),
+        this.bookings.onDays([todayIst()]),
+        this.bookings.needingAction(),
       ]);
-      return { schedules, settings, questions };
+      return { schedules, settings, questions, today, waiting };
     },
   });
 
@@ -250,6 +267,13 @@ export class DoctorDashboardPage {
     const q = valueOf(this.extras)?.questions;
     return q ? q.filter((x) => x.status !== 'resolved').length : null;
   });
+  protected readonly todayCount = computed(() => {
+    const t = valueOf(this.extras)?.today;
+    return t
+      ? t.filter((a) => ACTIVE_STATUSES.includes(a.status) || a.status === 'COMPLETED').length
+      : null;
+  });
+  protected readonly waiting = computed(() => valueOf(this.extras)?.waiting.length ?? null);
   protected readonly activeLocations = computed(() => {
     const s = valueOf(this.extras)?.schedules;
     return s ? s.filter((x) => x.active !== false).length : null;

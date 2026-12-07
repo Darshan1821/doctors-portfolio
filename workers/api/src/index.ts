@@ -3,6 +3,22 @@ import { runCron } from './cron';
 import { errorResponse, json, preflight, withCors } from './http';
 import { Router } from './router';
 import { approveDoctor, listUsers, rejectDoctor, setAdmin, suspendDoctor } from './routes/admin';
+import {
+  cancel,
+  checkout,
+  confirm,
+  decideReschedule,
+  hold,
+  markRefunded,
+  policy,
+  reject,
+  requestReschedule,
+  reschedule,
+  setVisitStatus,
+  slots,
+  submitPayment,
+  walkIn,
+} from './routes/booking';
 import { cloudinarySignature } from './routes/cloudinary';
 import { submitApplication } from './routes/doctor';
 import { downloadFile, uploadFile } from './routes/files';
@@ -17,6 +33,20 @@ export const router = new Router()
   .on('POST', '/files', uploadFile)
   .on('GET', '/files/:id', downloadFile)
   .on('POST', '/doctor/application', submitApplication)
+  .on('GET', '/booking/slots', slots)
+  .on('GET', '/booking/:id/checkout', checkout)
+  .on('GET', '/booking/:id/policy', policy)
+  .on('POST', '/booking/hold', hold)
+  .on('POST', '/booking/walk-in', walkIn)
+  .on('POST', '/booking/:id/payment', submitPayment)
+  .on('POST', '/booking/:id/cancel', cancel)
+  .on('POST', '/booking/:id/reschedule-request', requestReschedule)
+  .on('POST', '/booking/:id/confirm', confirm)
+  .on('POST', '/booking/:id/reject', reject)
+  .on('POST', '/booking/:id/reschedule-decision', decideReschedule)
+  .on('POST', '/booking/:id/reschedule', reschedule)
+  .on('POST', '/booking/:id/status', setVisitStatus)
+  .on('POST', '/booking/:id/refund', markRefunded)
   .on('POST', '/admin/doctors/:uid/approve', approveDoctor)
   .on('POST', '/admin/doctors/:uid/reject', rejectDoctor)
   .on('POST', '/admin/doctors/:id/suspend', suspendDoctor)

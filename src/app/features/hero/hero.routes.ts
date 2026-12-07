@@ -36,6 +36,16 @@ export const HERO_ROUTES: Routes = [
       },
       { path: 'faq', loadComponent: () => import('./faq/faq.page').then((m) => m.FaqPage) },
       {
+        path: 'privacy',
+        loadComponent: () => import('./legal/legal.page').then((m) => m.LegalPage),
+        data: { kind: 'privacy' },
+      },
+      {
+        path: 'terms',
+        loadComponent: () => import('./legal/legal.page').then((m) => m.LegalPage),
+        data: { kind: 'terms' },
+      },
+      {
         path: 'testimonials',
         loadComponent: () =>
           import('./testimonials/testimonials.page').then((m) => m.TestimonialsPage),

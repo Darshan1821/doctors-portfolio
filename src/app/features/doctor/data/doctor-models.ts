@@ -1,3 +1,5 @@
+import { BOOKING_DEFAULTS } from '../../../data/booking/types';
+
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
 /** `doctorApplications/{uid}` as the applicant sees it. */
@@ -75,14 +77,7 @@ export interface DoctorSettings {
   onlinePrepay: boolean;
 }
 
-export const DEFAULT_SETTINGS: DoctorSettings = {
-  paymentWindowMinutes: 30,
-  bookingHorizonDays: 30,
-  minLeadHours: 2,
-  cancelCutoffHours: 4,
-  payAtClinic: {},
-  onlinePrepay: true,
-};
+export const DEFAULT_SETTINGS: DoctorSettings = { ...BOOKING_DEFAULTS, payAtClinic: {} };
 
 export type QuestionStatus = 'pending' | 'in progress' | 'resolved';
 

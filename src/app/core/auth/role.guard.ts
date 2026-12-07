@@ -12,7 +12,11 @@ export function requireRole(role: AppRole, signInPath: string): CanMatchFn {
     const auth = inject(AuthStore);
     const router = inject(Router);
     await auth.whenReady();
-    if (!auth.isSignedIn()) return router.parseUrl(signInPath);
+    if (!auth.isSignedIn()) {
+      // Come back to the page asked for (e.g. booking a chosen doctor) after signing in.
+      const wanted = router.currentNavigation()?.extractedUrl.toString();
+      return router.createUrlTree([signInPath], wanted ? { queryParams: { next: wanted } } : {});
+    }
     if (auth.hasRole(role)) return true;
     // Signed in but lacking the role: the sign-in page explains why.
     return router.parseUrl(`${signInPath}?denied=1`);

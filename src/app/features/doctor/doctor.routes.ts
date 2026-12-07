@@ -15,6 +15,7 @@ import { requireRole } from '../../core/auth/role.guard';
 import { provideFirestoreFull } from '../../core/firebase/firestore-full.providers';
 import { FirestoreData } from '../../data/firestore-data';
 import { DoctorWorkspace } from './data/workspace';
+import { DoctorBookings } from './data/bookings';
 import { SignInRouteData } from '../../shared/ui/sign-in.page';
 import { NavItem } from '../../shared/ui/area-shell';
 
@@ -34,7 +35,7 @@ const nav: NavItem[] = [
 export const DOCTOR_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideFirestoreFull(), FirestoreData, DoctorWorkspace],
+    providers: [provideFirestoreFull(), FirestoreData, DoctorWorkspace, DoctorBookings],
     children: [
       {
         path: 'sign-in',

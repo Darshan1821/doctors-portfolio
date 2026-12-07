@@ -1,5 +1,6 @@
 import { valueOf } from '../../../shared/resource-value';
-import { Component, computed, effect, inject, resource, signal } from '@angular/core';
+import { Component, Injector, computed, effect, inject, resource, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -19,6 +20,8 @@ import { Toast } from '../../../shared/ui/toast';
 import { Leave, Session, WeeklySchedule } from '../data/doctor-models';
 import { DoctorWorkspace } from '../data/workspace';
 import { WorkspaceGate } from '../ui/workspace-gate';
+import { DoctorBookings } from '../data/bookings';
+import { LeaveConflictsDialog, findConflicts } from '../ui/leave-conflicts-dialog';
 import {
   DAY_KEYS,
   DAY_NAMES,
@@ -247,7 +250,15 @@ type Week = Record<DayKey, Session[]>;
                 <ul class="panel leaves" aria-label="Upcoming time off">
                   @for (l of upcoming(); track l.id) {
                     <li>
-                      <span>{{ label(l) }}</span>
+                      <span class="flex-1">{{ label(l) }}</span>
+                      <button
+                        matButton
+                        type="button"
+                        (click)="showConflicts(l)"
+                        [attr.aria-label]="'Bookings during ' + label(l)"
+                      >
+                        Bookings
+                      </button>
                       <button
                         matButton
                         type="button"
@@ -390,6 +401,9 @@ type Week = Record<DayKey, Session[]>;
 })
 export class DoctorAvailabilityPage {
   private readonly ws = inject(DoctorWorkspace);
+  private readonly bookings = inject(DoctorBookings);
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
   private readonly data = inject(FirestoreData);
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);
@@ -573,13 +587,18 @@ export class DoctorAvailabilityPage {
       return this.leaveError.set('Choose a start time before the end time.');
     this.saving.set(true);
     try {
-      await this.data.create(this.ws.path('leaves'), {
+      const leave = {
         from,
         to,
         locationIds: this.leaveWhere ? [this.leaveWhere] : [],
         startTime: this.partDay ? this.leaveStart : null,
         endTime: this.partDay ? this.leaveEnd : null,
-      });
+      };
+      const id = await this.data.create(this.ws.path('leaves'), leave);
+      // New bookings are blocked now; existing ones in this time need a decision (DOC-11).
+      void findConflicts(this.bookings, { id, ...leave }).then(
+        (hits) => hits.length && this.showConflicts({ id, ...leave }),
+      );
       this.leaveFrom = this.leaveTo = this.leaveStart = this.leaveEnd = this.leaveWhere = '';
       this.partDay = false;
       this.leaves.reload();
@@ -589,6 +608,15 @@ export class DoctorAvailabilityPage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected showConflicts(l: Leave): void {
+    this.dialog.open(LeaveConflictsDialog, {
+      data: { leave: l, label: this.label(l) },
+      injector: this.injector,
+      width: '40rem',
+      maxWidth: '96vw',
+    });
   }
 
   protected async removeLeave(l: Leave): Promise<void> {

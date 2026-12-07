@@ -1,16 +1,23 @@
 import type { Env } from './env';
+import { bookingHousekeeping } from './booking/housekeeping';
 import { clinicGoogleToken } from './google/access-token';
 
 /**
  * Scheduled work (wrangler.jsonc `triggers.crons`, PRD §8.6).
- * Booking housekeeping (expire holds, reminders, auto-reject reschedules) is added in P7.
+ * Every 15 minutes: booking housekeeping (expire holds and unconfirmed bookings,
+ * lapse undecided reschedule requests, reminders) and the Gmail token check.
  */
 export async function runCron(cron: string, env: Env): Promise<void> {
   if (cron === '30 21 * * *') {
     await triggerRebuild(env);
     return;
   }
-  await gmailHealthCheck(env);
+  await Promise.all([
+    bookingHousekeeping(env).catch((err) =>
+      console.error('cron: booking housekeeping failed', err),
+    ),
+    gmailHealthCheck(env),
+  ]);
 }
 
 /** Fails loudly in Worker logs if the clinic Google token was revoked (email and files would stop). */

@@ -6,18 +6,25 @@ export interface FsDoc<T = Record<string, unknown>> {
   id: string;
   path: string;
   data: T;
+  /** Last write time; pass as `ifUpdateTime` to write only if nobody changed it since. */
+  updateTime?: string;
 }
 
-/** A write inside one atomic `commit` (all succeed or none). */
+/**
+ * A write inside one atomic `commit` (all succeed or none). `ifUpdateTime` makes
+ * the whole commit fail if that document changed after it was read (optimistic
+ * concurrency, used by booking transitions).
+ */
 export type FsWrite =
   | { op: 'create'; path: string; data: Record<string, unknown> }
-  | { op: 'set'; path: string; data: Record<string, unknown> }
-  | { op: 'update'; path: string; data: Record<string, unknown> }
-  | { op: 'delete'; path: string; mustExist?: boolean };
+  | { op: 'set'; path: string; data: Record<string, unknown>; ifUpdateTime?: string }
+  | { op: 'update'; path: string; data: Record<string, unknown>; ifUpdateTime?: string }
+  | { op: 'delete'; path: string; mustExist?: boolean; ifUpdateTime?: string };
 
 export type FsFilter = [
   field: string,
-  op: 'EQUAL' | 'LESS_THAN' | 'LESS_THAN_OR_EQUAL' | 'GREATER_THAN' | 'IN',
+  op:
+    'EQUAL' | 'LESS_THAN' | 'LESS_THAN_OR_EQUAL' | 'GREATER_THAN' | 'GREATER_THAN_OR_EQUAL' | 'IN',
   value: unknown,
 ];
 
@@ -31,7 +38,11 @@ export class FirestoreError extends Error {
   }
   /** A `create` hit an existing document (used for idempotency). */
   get alreadyExists(): boolean {
-    return this.status === 409 || this.grpcStatus === 'ALREADY_EXISTS';
+    return this.grpcStatus === 'ALREADY_EXISTS' || (this.status === 409 && !this.grpcStatus);
+  }
+  /** An `ifUpdateTime` / `mustExist` precondition failed: someone else changed it first. */
+  get conflict(): boolean {
+    return this.grpcStatus === 'FAILED_PRECONDITION' || this.grpcStatus === 'ABORTED';
   }
   get notFound(): boolean {
     return this.status === 404 || this.grpcStatus === 'NOT_FOUND';
@@ -58,7 +69,10 @@ export class Firestore {
 
   async get<T = Record<string, unknown>>(path: string): Promise<FsDoc<T> | null> {
     try {
-      const doc = await this.call<{ name: string; fields?: Fields }>('GET', `/${path}`);
+      const doc = await this.call<{ name: string; fields?: Fields; updateTime?: string }>(
+        'GET',
+        `/${path}`,
+      );
       return this.toDoc<T>(doc);
     } catch (err) {
       if (err instanceof FirestoreError && err.notFound) return null;
@@ -102,25 +116,30 @@ export class Firestore {
     }
     if (opts.limit) structuredQuery['limit'] = opts.limit;
     const suffix = opts.parent ? `/${opts.parent}:runQuery` : ':runQuery';
-    const rows = await this.call<{ document?: { name: string; fields?: Fields } }[]>(
-      'POST',
-      suffix,
-      {
-        structuredQuery,
-      },
-    );
+    const rows = await this.call<
+      { document?: { name: string; fields?: Fields; updateTime?: string } }[]
+    >('POST', suffix, {
+      structuredQuery,
+    });
     return rows.filter((r) => r.document).map((r) => this.toDoc<T>(r.document!));
   }
 
   private toWrite(w: FsWrite): Record<string, unknown> {
     const name = `${this.root}/${w.path}`;
     if (w.op === 'delete') {
-      return { delete: name, ...(w.mustExist ? { currentDocument: { exists: true } } : {}) };
+      const current = w.ifUpdateTime
+        ? { updateTime: w.ifUpdateTime }
+        : w.mustExist
+          ? { exists: true }
+          : undefined;
+      return { delete: name, ...(current ? { currentDocument: current } : {}) };
     }
     const write: Record<string, unknown> = { update: { name, fields: encodeFields(w.data) } };
     if (w.op === 'create') write['currentDocument'] = { exists: false };
+    if (w.op !== 'create' && w.ifUpdateTime)
+      write['currentDocument'] = { updateTime: w.ifUpdateTime };
     if (w.op === 'update') {
-      write['currentDocument'] = { exists: true };
+      write['currentDocument'] ??= { exists: true };
       write['updateMask'] = {
         fieldPaths: Object.keys(w.data)
           .filter((k) => !serverTimeFields(w.data).includes(k))
@@ -137,12 +156,13 @@ export class Firestore {
     return write;
   }
 
-  private toDoc<T>(doc: { name: string; fields?: Fields }): FsDoc<T> {
+  private toDoc<T>(doc: { name: string; fields?: Fields; updateTime?: string }): FsDoc<T> {
     const path = doc.name.slice(doc.name.indexOf('/documents/') + '/documents/'.length);
     return {
       id: path.slice(path.lastIndexOf('/') + 1),
       path,
       data: decodeFields(doc.fields ?? {}) as T,
+      ...(doc.updateTime ? { updateTime: doc.updateTime } : {}),
     };
   }
 

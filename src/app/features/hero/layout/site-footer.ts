@@ -79,6 +79,8 @@ import { heroNav } from './nav-items';
       >
         <p class="m-0">© {{ year }} Dr. Shreya Patel. Ayurveda for everyday wellbeing.</p>
         <p class="m-0 flex gap-4">
+          <a routerLink="/privacy">Privacy</a>
+          <a routerLink="/terms">Terms</a>
           <a routerLink="/patient">Patient login</a>
           <a routerLink="/doctor">For doctors</a>
         </p>
