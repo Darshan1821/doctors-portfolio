@@ -154,7 +154,7 @@ export class DoctorQuestionsPage {
   protected readonly questions = resource({
     params: () => this.ws.uid() || undefined,
     loader: async ({ params: uid }) =>
-      (await this.data.list<Question>('queries', { where: [['doctorUid', '==', uid]] })).sort(
+      (await this.data.cachedList<Question>('queries', { where: [['doctorUid', '==', uid]] })).sort(
         (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
       ),
   });

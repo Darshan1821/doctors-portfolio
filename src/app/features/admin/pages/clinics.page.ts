@@ -136,7 +136,7 @@ export class AdminClinicsPage {
   protected readonly timing = timingText;
 
   protected readonly clinics = resource({
-    loader: () => this.data.list<Clinic>('clinics', { orderBy: ['name'] }),
+    loader: () => this.data.cachedList<Clinic>('clinics', { orderBy: ['name'] }),
   });
 
   protected edit(clinic?: Clinic): void {

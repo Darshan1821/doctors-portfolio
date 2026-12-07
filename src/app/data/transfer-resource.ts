@@ -35,12 +35,45 @@ function memoised<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * How long a copy is trusted before a visitor's browser reads Firestore again.
+ * Every public page shows several whole collections, so without this each visit
+ * cost tens to hundreds of reads from the shared free quota. Edits made in the
+ * admin or doctor areas reach visitors within this window.
+ */
+export const PUBLIC_FRESH_MS = 30 * 60 * 1000;
+const STORE_PREFIX = 'pub:';
+
+interface Stamped<T> {
+  at: number;
+  value: T;
+}
+
+function readStore<T>(key: string): Stamped<T> | undefined {
+  try {
+    const raw = localStorage.getItem(STORE_PREFIX + key);
+    return raw ? (JSON.parse(raw) as Stamped<T>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeStore<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(STORE_PREFIX + key, JSON.stringify({ at: Date.now(), value }));
+  } catch {
+    // Private mode or storage full: just read Firestore next time.
+  }
+}
+
+/**
  * `resource()` for prerendered pages.
  *
- * At build time the loaded value is written into TransferState. In the browser that
- * value is shown immediately, so hydration matches the prerendered HTML (no skeleton
- * flash, no hydration mismatch), and a fresh copy is fetched in the background so
- * content edited since the last deploy still appears.
+ * At build time the loaded value (and when it was read) is written into
+ * TransferState. In the browser that value is shown immediately, so hydration
+ * matches the prerendered HTML (no skeleton flash, no hydration mismatch).
+ * Firestore is read again only when the newest copy available (from the build, or
+ * kept in this browser from an earlier visit) is older than `PUBLIC_FRESH_MS`; the
+ * result is kept in localStorage for the next page and the next visit.
  * Values travel as JSON: Dates arrive as ISO strings (the `date` pipe accepts both).
  */
 export function transferResource<T>(
@@ -52,12 +85,25 @@ export function transferResource<T>(
 
   const cached = (k: string): T | undefined =>
     server ? undefined : state.get(makeStateKey<T>(k), undefined);
+  const builtAt = (k: string): number => state.get(makeStateKey<number>(`${k}@at`), 0);
 
   const res = resource<T, string>({
     params: () => key(),
     loader: async ({ params }) => {
-      const value = server ? await memoised(params, () => loader(params)) : await loader(params);
-      if (server) state.set(makeStateKey<T>(params), value);
+      if (server) {
+        const value = await memoised(params, () => loader(params));
+        state.set(makeStateKey<T>(params), value);
+        state.set(makeStateKey<number>(`${params}@at`), Date.now());
+        return value;
+      }
+      const fresh = (at: number) => Date.now() - at < PUBLIC_FRESH_MS;
+      const kept = readStore<T>(params);
+      const built = cached(params);
+      // Prefer whichever copy is newer; read Firestore only when neither is fresh.
+      if (kept && fresh(kept.at) && kept.at >= builtAt(params)) return kept.value;
+      if (built !== undefined && fresh(builtAt(params))) return built;
+      const value = await loader(params);
+      writeStore(params, value);
       return value;
     },
   });

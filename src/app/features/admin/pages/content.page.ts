@@ -140,9 +140,9 @@ export class AdminContentPage {
   protected readonly content = resource({
     loader: async () => {
       const [testimonials, faqs, blogs] = await Promise.all([
-        this.data.list<Testimonial>('testimonials'),
-        this.data.list<Faq>('faqs'),
-        this.data.list<Blog>('blogs'),
+        this.data.cachedList<Testimonial>('testimonials'),
+        this.data.cachedList<Faq>('faqs'),
+        this.data.cachedList<Blog>('blogs'),
       ]);
       return { testimonials, faqs, blogs };
     },

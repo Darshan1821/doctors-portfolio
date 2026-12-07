@@ -200,14 +200,14 @@ export class DoctorContentPage {
   protected readonly faqs = resource({
     params: () => this.ws.uid() || undefined,
     loader: async ({ params: uid }) =>
-      (await this.data.list<Faq>('faqs', { where: [['authorUid', '==', uid]] })).sort(
+      (await this.data.cachedList<Faq>('faqs', { where: [['authorUid', '==', uid]] })).sort(
         (a, b) => (a.order ?? 999) - (b.order ?? 999),
       ),
   });
   protected readonly blogs = resource({
     params: () => this.ws.uid() || undefined,
     loader: async ({ params: uid }) =>
-      (await this.data.list<BlogRow>('blogs', { where: [['authorUid', '==', uid]] })).sort(
+      (await this.data.cachedList<BlogRow>('blogs', { where: [['authorUid', '==', uid]] })).sort(
         (a, b) => time(b) - time(a),
       ),
   });

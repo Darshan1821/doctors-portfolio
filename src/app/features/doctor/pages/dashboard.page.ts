@@ -188,9 +188,9 @@ export class DoctorDashboardPage {
     params: () => (this.ws.id() ? { id: this.ws.id(), uid: this.ws.uid() } : undefined),
     loader: async ({ params }) => {
       const [schedules, settings, questions] = await Promise.all([
-        this.data.list<WeeklySchedule>(`doctors/${params.id}/schedules`),
-        this.data.get<DoctorSettings>(`doctors/${params.id}/private/settings`),
-        this.data.list<Question>('queries', { where: [['doctorUid', '==', params.uid]] }),
+        this.data.cachedList<WeeklySchedule>(`doctors/${params.id}/schedules`),
+        this.data.cachedGet<DoctorSettings>(`doctors/${params.id}/private/settings`),
+        this.data.cachedList<Question>('queries', { where: [['doctorUid', '==', params.uid]] }),
       ]);
       return { schedules, settings, questions };
     },

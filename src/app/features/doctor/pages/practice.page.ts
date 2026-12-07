@@ -214,9 +214,9 @@ export class DoctorPracticePage {
   protected readonly catalogue = resource({
     loader: async () => {
       const [clinics, categories, treatments] = await Promise.all([
-        this.data.list<Clinic>('clinics'),
-        this.data.list<TreatmentCategory>('treatment-categories'),
-        this.data.list<Treatment>('treatments'),
+        this.data.cachedList<Clinic>('clinics'),
+        this.data.cachedList<TreatmentCategory>('treatment-categories'),
+        this.data.cachedList<Treatment>('treatments'),
       ]);
       return { clinics, categories, treatments };
     },

@@ -188,8 +188,8 @@ export class AdminTreatmentsPage {
   protected readonly catalogue = resource({
     loader: async () => {
       const [categories, treatments] = await Promise.all([
-        this.data.list<TreatmentCategory>('treatment-categories', { orderBy: ['name'] }),
-        this.data.list<Treatment>('treatments', { orderBy: ['name'] }),
+        this.data.cachedList<TreatmentCategory>('treatment-categories', { orderBy: ['name'] }),
+        this.data.cachedList<Treatment>('treatments', { orderBy: ['name'] }),
       ]);
       return { categories, treatments };
     },

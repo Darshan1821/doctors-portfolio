@@ -211,9 +211,9 @@ export class DoctorPaymentsPage {
 
   protected readonly settings = resource({
     params: () => this.ws.id() || undefined,
-    loader: () => this.data.get<DoctorSettings>(this.ws.path('private/settings')),
+    loader: () => this.data.cachedGet<DoctorSettings>(this.ws.path('private/settings')),
   });
-  private readonly allClinics = resource({ loader: () => this.data.list<Clinic>('clinics') });
+  private readonly allClinics = resource({ loader: () => this.data.cachedList<Clinic>('clinics') });
   protected readonly clinics = computed(() => {
     const ids = new Set(valueOf(this.ws.profile)?.clinicIds ?? []);
     return (valueOf(this.allClinics) ?? []).filter((c) => ids.has(c.id));

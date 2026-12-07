@@ -21,10 +21,12 @@ export class DoctorWorkspace {
   readonly profile = resource({
     params: () => this.uid() || undefined,
     loader: async ({ params: uid }) => {
-      const own = await this.data.get<RawDoctor>(`doctors/${uid}`);
+      // Both kinds carry `uid` (the Worker sets it on approval), so one query finds
+      // either in a single read; the direct get covers any profile missing the field.
       const raw =
-        own ??
-        (await this.data.list<RawDoctor>('doctors', { where: [['uid', '==', uid]], limit: 1 }))[0];
+        (
+          await this.data.list<RawDoctor>('doctors', { where: [['uid', '==', uid]], limit: 1 })
+        )[0] ?? (await this.data.get<RawDoctor>(`doctors/${uid}`));
       return raw ? toDoctorProfile(raw) : null;
     },
   });

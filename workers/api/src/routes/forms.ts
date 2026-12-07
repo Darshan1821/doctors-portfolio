@@ -38,6 +38,8 @@ export const submitQuery =
     }
 
     const id = docId(c);
+    // Lets the doctor read questions addressed to them (rules check `doctorUid`).
+    const doctorUid = typeof doctor?.['uid'] === 'string' ? doctor['uid'] : undefined;
     // Field names match the legacy admin portal so it keeps working until cutover (P10).
     const created = await createOnce(db, `queries/${id}`, {
       type: kind,
@@ -46,6 +48,7 @@ export const submitQuery =
       patientMobileNo: phone,
       message,
       doctorId,
+      ...(doctorUid ? { doctorUid } : {}),
       status: 'pending',
       createdAt: SERVER_TIME,
     });
@@ -65,7 +68,6 @@ export const submitQuery =
           link: '/admin/queries',
         }),
       );
-      const doctorUid = typeof doctor?.['uid'] === 'string' ? doctor['uid'] : undefined;
       if (doctorUid) {
         c.ctx.waitUntil(
           notify(c.env, {
@@ -73,7 +75,7 @@ export const submitQuery =
             type: 'query.created',
             title: `New question from ${name}`,
             body: message,
-            link: '/doctor/queries',
+            link: '/doctor/questions',
           }),
         );
       }

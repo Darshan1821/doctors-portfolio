@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { LucideCopy, LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { FirestoreData } from '../../../data/firestore-data';
+import { FirestoreData, ID } from '../../../data/firestore-data';
 import { Clinic, ClinicHoliday } from '../../../data/models';
 import { Confirm } from '../../../shared/ui/confirm-dialog';
 import { EmptyState } from '../../../shared/ui/empty-state';
@@ -398,14 +398,14 @@ export class DoctorAvailabilityPage {
   protected readonly dayName = (d: DayKey) => DAY_NAMES[d];
   protected readonly today = istToday();
 
-  private readonly clinics = resource({ loader: () => this.data.list<Clinic>('clinics') });
+  private readonly clinics = resource({ loader: () => this.data.cachedList<Clinic>('clinics') });
   protected readonly schedules = resource({
     params: () => this.ws.id() || undefined,
-    loader: () => this.data.list<WeeklySchedule>(this.ws.path('schedules')),
+    loader: () => this.data.cachedList<WeeklySchedule>(this.ws.path('schedules')),
   });
   protected readonly leaves = resource({
     params: () => this.ws.id() || undefined,
-    loader: () => this.data.list<Leave>(this.ws.path('leaves')),
+    loader: () => this.data.cachedList<Leave>(this.ws.path('leaves')),
   });
 
   /** The doctor's chosen clinics, then "Online" when they offer it. */
@@ -457,7 +457,11 @@ export class DoctorAvailabilityPage {
       (
         await Promise.all(
           ids.map(async (id) =>
-            (await this.data.list<ClinicHoliday>(`clinics/${id}/holidays`)).map((h) => ({
+            (
+              await this.data.cachedList<ClinicHoliday>(`clinics/${id}/holidays`, {
+                where: [[ID, '>=', this.today]],
+              })
+            ).map((h) => ({
               ...h,
               clinicId: id,
             })),

@@ -246,7 +246,7 @@ export class AdminSettingsPage {
     loader: async () => {
       const [settings, doctors] = await Promise.all([
         this.data.get<SiteSettings>('settings/site'),
-        this.data.list<LegacyDoctorDoc>('doctors'),
+        this.data.cachedList<LegacyDoctorDoc>('doctors'),
       ]);
       return { settings, doctors };
     },

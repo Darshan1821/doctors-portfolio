@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { LucideTrash2 } from '@lucide/angular';
 import { AdminData } from '../../../data/admin-data';
+import { ID } from '../../../data/firestore-data';
 import { Clinic, ClinicHoliday } from '../../../data/models';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { Toast } from '../../../shared/ui/toast';
@@ -150,9 +151,11 @@ export class HolidaysDialog {
 
   protected readonly holidays = resource({
     loader: async () =>
-      (await this.data.list<ClinicHoliday>(`clinics/${this.d.clinic.id}/holidays`))
-        .filter((h) => h.id >= this.today)
-        .sort((a, b) => a.id.localeCompare(b.id)),
+      (
+        await this.data.cachedList<ClinicHoliday>(`clinics/${this.d.clinic.id}/holidays`, {
+          where: [[ID, '>=', this.today]],
+        })
+      ).sort((a, b) => a.id.localeCompare(b.id)),
   });
 
   protected async add(event: Event): Promise<void> {

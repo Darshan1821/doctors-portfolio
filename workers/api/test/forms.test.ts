@@ -26,7 +26,9 @@ function post(path: string, body: unknown, headers: Record<string, string> = {})
 
 const commits = (calls: Call[]) => calls.filter((c) => c.url.endsWith(':commit'));
 
-function happyFetch(opts: { turnstile?: boolean; commitStatus?: number; doctor?: boolean } = {}) {
+function happyFetch(
+  opts: { turnstile?: boolean; commitStatus?: number; doctor?: boolean; doctorUid?: string } = {},
+) {
   return stubFetch([
     ['challenges.cloudflare.com', () => ok({ success: opts.turnstile ?? true })],
     [
@@ -36,7 +38,11 @@ function happyFetch(opts: { turnstile?: boolean; commitStatus?: number; doctor?:
           ? ok({ error: { status: 'NOT_FOUND' } }, 404)
           : ok({
               name: 'projects/p/databases/(default)/documents/doctors/d1',
-              fields: { firstName: { stringValue: 'Shreya' }, lastName: { stringValue: 'M' } },
+              fields: {
+                firstName: { stringValue: 'Shreya' },
+                lastName: { stringValue: 'M' },
+                ...(opts.doctorUid ? { uid: { stringValue: opts.doctorUid } } : {}),
+              },
             }),
     ],
     [
@@ -162,6 +168,20 @@ describe('POST /forms/ask-doctor', () => {
       type: { stringValue: 'doctor' },
       doctorId: { stringValue: 'd1' },
     });
+    expect(fields['doctorUid']).toBeUndefined();
+  });
+
+  it('stores the linked doctor account so the doctor can read the question', async () => {
+    const calls = happyFetch({ doctorUid: 'u-doc' });
+    const res = await run(
+      post('/forms/ask-doctor', { ...valid, doctorId: 'd1' }),
+      makeEnv(),
+      makeCtx().ctx,
+    );
+    expect(res.status).toBe(201);
+    const fields = (commits(calls)[0].body as { writes: Record<string, any>[] }).writes[0]['update']
+      .fields;
+    expect(fields['doctorUid']).toEqual({ stringValue: 'u-doc' });
   });
 });
 
