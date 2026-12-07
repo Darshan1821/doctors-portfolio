@@ -93,12 +93,13 @@ jobs:
       - run: npm ci
       - run: npm run test:rules
 
-  # Until cutover (P10) the new app is deployed ONLY to Firebase Hosting preview
-  # channels, never to the live site. Rules/indexes are deployed manually.
+  # Firebase Hosting deploys are OFF (owner decision): they run only when the repo
+  # variable FIREBASE_HOSTING_ENABLED is 'true'. Even then, until cutover (P10) the new
+  # app goes ONLY to preview channels, never the live site. Rules/indexes: manual.
   preview:
     name: Deploy preview
     needs: [verify, rules]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: vars.FIREBASE_HOSTING_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       checks: write
@@ -120,7 +121,7 @@ jobs:
   next:
     name: Deploy "next" channel
     needs: [verify, rules]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: vars.FIREBASE_HOSTING_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
