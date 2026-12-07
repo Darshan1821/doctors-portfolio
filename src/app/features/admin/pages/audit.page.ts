@@ -4,8 +4,8 @@ import { EmptyState } from '../../../shared/ui/empty-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { AdminData } from '../../../data/admin-data';
 import { AuditEntry } from '../data/admin-models';
-import { AdminPage } from '../ui/admin-page';
-import { formatDateTime } from '../ui/format';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { formatDateTime } from '../../../shared/ui/format';
 
 const ACTIONS: Record<string, string> = {
   'doctor.approve': 'approved doctor',
@@ -21,9 +21,9 @@ const PAGE = 50;
 /** ADM-11: who changed roles or approvals, and when. Written only by the Worker. */
 @Component({
   selector: 'app-admin-audit',
-  imports: [AdminPage, MatButtonModule, Skeleton, EmptyState],
+  imports: [PortalPage, MatButtonModule, Skeleton, EmptyState],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Audit log"
       description="Every approval, suspension and admin change, newest first. Entries cannot be edited."
     >
@@ -66,7 +66,7 @@ const PAGE = 50;
           </button>
         }
       }
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .log {

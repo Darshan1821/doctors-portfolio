@@ -1,13 +1,20 @@
 import {
   LucideCalendarDays,
+  LucideClock,
   LucideInbox,
   LucideLayoutDashboard,
-  LucideSettings,
+  LucideMessageCircleQuestionMark,
+  LucideNewspaper,
+  LucideStethoscope,
+  LucideUserRound,
   LucideUsers,
+  LucideWallet,
 } from '@lucide/angular';
 import { Routes } from '@angular/router';
 import { requireRole } from '../../core/auth/role.guard';
 import { provideFirestoreFull } from '../../core/firebase/firestore-full.providers';
+import { FirestoreData } from '../../data/firestore-data';
+import { DoctorWorkspace } from './data/workspace';
 import { SignInRouteData } from '../../shared/ui/sign-in.page';
 import { NavItem } from '../../shared/ui/area-shell';
 
@@ -16,13 +23,18 @@ const nav: NavItem[] = [
   { label: 'Calendar', path: '/doctor/calendar', icon: LucideCalendarDays },
   { label: 'Requests', path: '/doctor/requests', icon: LucideInbox },
   { label: 'Patients', path: '/doctor/patients', icon: LucideUsers },
-  { label: 'Settings', path: '/doctor/settings', icon: LucideSettings },
+  { label: 'Questions', path: '/doctor/questions', icon: LucideMessageCircleQuestionMark },
+  { label: 'FAQs & blog', path: '/doctor/content', icon: LucideNewspaper },
+  { label: 'Profile', path: '/doctor/profile', icon: LucideUserRound },
+  { label: 'Practice', path: '/doctor/practice', icon: LucideStethoscope },
+  { label: 'Availability', path: '/doctor/availability', icon: LucideClock },
+  { label: 'Payments & booking', path: '/doctor/payments', icon: LucideWallet },
 ];
 
 export const DOCTOR_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideFirestoreFull()],
+    providers: [provideFirestoreFull(), FirestoreData, DoctorWorkspace],
     children: [
       {
         path: 'sign-in',
@@ -32,14 +44,25 @@ export const DOCTOR_ROUTES: Routes = [
           subtitle: 'Manage appointments, patients and prescriptions.',
           next: '/doctor',
           deniedMessage: 'Your account is not an approved doctor yet.',
-          deniedLink: { label: 'Apply / check application status', path: '/doctor/register' },
+          deniedLink: { label: 'Apply, or check your application', path: '/doctor/register' },
+        } satisfies SignInRouteData,
+      },
+      {
+        path: 'apply',
+        loadComponent: () => import('../../shared/ui/sign-in.page').then((m) => m.SignInPage),
+        data: {
+          title: 'Apply as a doctor',
+          subtitle: 'Sign in with Google to start or check your application.',
+          next: '/doctor/register',
+          deniedMessage: '',
         } satisfies SignInRouteData,
       },
       {
         path: 'register',
-        loadComponent: () =>
-          import('../../shared/ui/placeholder.page').then((m) => m.PlaceholderPage),
-        data: { title: 'Doctor registration', phase: 'P6' },
+        // Any signed-in account may apply ("patient" = signed in).
+        canMatch: [requireRole('patient', '/doctor/apply')],
+        loadComponent: () => import('./pages/register.page').then((m) => m.DoctorRegisterPage),
+        title: 'Join as a doctor',
       },
       {
         path: '',

@@ -8,15 +8,15 @@ import { cloudinaryUrl } from '../../../shared/media/cloudinary';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { AdminData } from '../../../data/admin-data';
-import { AdminPage } from '../ui/admin-page';
-import { Toast } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { Toast } from '../../../shared/ui/toast';
 import { CatalogueDialog, CatalogueDialogData } from './catalogue-dialog';
 
 /** ADM-5: categories and their treatments in one view. Hidden, never deleted. */
 @Component({
   selector: 'app-admin-treatments',
   imports: [
-    AdminPage,
+    PortalPage,
     MatButtonModule,
     MatSlideToggleModule,
     Skeleton,
@@ -25,7 +25,7 @@ import { CatalogueDialog, CatalogueDialogData } from './catalogue-dialog';
     LucidePencil,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Treatments"
       description="Categories and treatments shown on the website. Hide one to take it off the site without losing it."
     >
@@ -123,7 +123,7 @@ import { CatalogueDialog, CatalogueDialogData } from './catalogue-dialog';
           </section>
         }
       }
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .group {

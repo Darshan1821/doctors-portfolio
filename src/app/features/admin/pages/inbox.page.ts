@@ -10,10 +10,10 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { telUrl, whatsappUrl } from '../../../data/site-content';
 import { AdminData } from '../../../data/admin-data';
 import { AdminQuery, AppFeedback, AppFeedbackStatus, QueryStatus } from '../data/admin-models';
-import { AdminPage } from '../ui/admin-page';
-import { doctorName, formatDateTime } from '../ui/format';
-import { Pill, PillTone } from '../ui/pill';
-import { Toast } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { doctorName, formatDateTime } from '../../../shared/ui/format';
+import { Pill, PillTone } from '../../../shared/ui/pill';
+import { Toast } from '../../../shared/ui/toast';
 
 type QueryFilter = 'open' | 'resolved' | 'all';
 
@@ -40,7 +40,7 @@ const newestFirst = <T extends { createdAt?: Date }>(list: T[]) =>
 @Component({
   selector: 'app-admin-inbox',
   imports: [
-    AdminPage,
+    PortalPage,
     MatTabsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -53,7 +53,7 @@ const newestFirst = <T extends { createdAt?: Date }>(list: T[]) =>
     LucideMessageCircle,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Inbox"
       description="Enquiries from the website and feedback about the app."
     >
@@ -185,7 +185,7 @@ const newestFirst = <T extends { createdAt?: Date }>(list: T[]) =>
           </div>
         </mat-tab>
       </mat-tab-group>
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .cards {

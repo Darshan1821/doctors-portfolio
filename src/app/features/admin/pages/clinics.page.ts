@@ -2,31 +2,33 @@ import { Component, Injector, inject, resource, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { LucideMapPin, LucidePencil, LucidePlus } from '@lucide/angular';
+import { LucideCalendarOff, LucideMapPin, LucidePencil, LucidePlus } from '@lucide/angular';
 import { Clinic } from '../../../data/models';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { timingText } from '../../../data/site-content';
 import { AdminData } from '../../../data/admin-data';
-import { AdminPage } from '../ui/admin-page';
-import { Toast } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { Toast } from '../../../shared/ui/toast';
 import { ClinicDialog } from './clinic-dialog';
+import { HolidaysDialog, HolidaysDialogData } from './holidays-dialog';
 
 /** ADM-4: clinics shown on the website and used for bookings. Hidden, never deleted. */
 @Component({
   selector: 'app-admin-clinics',
   imports: [
-    AdminPage,
+    PortalPage,
     MatButtonModule,
     MatSlideToggleModule,
     Skeleton,
     EmptyState,
     LucidePlus,
     LucidePencil,
+    LucideCalendarOff,
     LucideMapPin,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Clinics"
       description="Where patients can visit. Hidden clinics disappear from the website but keep their history."
     >
@@ -80,12 +82,20 @@ import { ClinicDialog } from './clinic-dialog';
                 >
                   <svg lucidePencil matButtonIcon [size]="16" aria-hidden="true"></svg>Edit
                 </button>
+                <button
+                  matButton
+                  type="button"
+                  (click)="holidays(c)"
+                  [attr.aria-label]="'Holidays at ' + c.name"
+                >
+                  <svg lucideCalendarOff matButtonIcon [size]="16" aria-hidden="true"></svg>Holidays
+                </button>
               </div>
             </li>
           }
         </ul>
       }
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .list {
@@ -140,6 +150,16 @@ export class AdminClinicsPage {
       })
       .afterClosed()
       .subscribe((saved) => saved && this.clinics.reload());
+  }
+
+  protected holidays(clinic: Clinic): void {
+    const data: HolidaysDialogData = { clinic, all: this.clinics.value() ?? [clinic] };
+    this.dialog.open(HolidaysDialog, {
+      injector: this.injector,
+      data,
+      width: '36rem',
+      maxWidth: '96vw',
+    });
   }
 
   protected async toggle(c: Clinic, status: boolean): Promise<void> {

@@ -6,9 +6,9 @@ import { Blog, Faq, Testimonial } from '../../../data/models';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { AdminData } from '../../../data/admin-data';
-import { AdminPage } from '../ui/admin-page';
-import { formatDateTime } from '../ui/format';
-import { Toast } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { formatDateTime } from '../../../shared/ui/format';
+import { Toast } from '../../../shared/ui/toast';
 
 interface Row {
   id: string;
@@ -50,9 +50,9 @@ const KINDS: Kind[] = [
 /** ADM-8: hide anything inappropriate from the website. Doctors write the content; admin moderates. */
 @Component({
   selector: 'app-admin-content',
-  imports: [AdminPage, MatTabsModule, MatButtonModule, MatSlideToggleModule, Skeleton, EmptyState],
+  imports: [PortalPage, MatTabsModule, MatButtonModule, MatSlideToggleModule, Skeleton, EmptyState],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Content"
       description="Patient stories, FAQs and blog posts on the website. Hiding keeps the item; it can be shown again."
     >
@@ -98,7 +98,7 @@ const KINDS: Kind[] = [
           </mat-tab>
         }
       </mat-tab-group>
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .cards {

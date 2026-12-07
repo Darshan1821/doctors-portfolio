@@ -10,7 +10,7 @@ import {
 } from '@lucide/angular';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { AdminData } from '../../../data/admin-data';
-import { AdminPage } from '../ui/admin-page';
+import { PortalPage } from '../../../shared/ui/portal-page';
 
 interface Tile {
   label: string;
@@ -26,7 +26,7 @@ interface Tile {
 @Component({
   selector: 'app-admin-dashboard',
   imports: [
-    AdminPage,
+    PortalPage,
     RouterLink,
     LucideStethoscope,
     LucideInbox,
@@ -36,7 +36,7 @@ interface Tile {
     LucideStar,
   ],
   template: `
-    <app-admin-page [title]="greeting()" description="What needs your attention today.">
+    <app-portal-page [title]="greeting()" description="What needs your attention today.">
       @if (counts.error()) {
         <p class="m-0 rounded-md bg-sand-light p-4" role="alert">
           Some numbers could not be loaded. Check your connection and refresh.
@@ -78,7 +78,7 @@ interface Tile {
       <p class="m-0 text-sm text-ink-soft">
         Catalogue and settings changes reach the public website at its next nightly rebuild.
       </p>
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .tiles {

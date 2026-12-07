@@ -10,10 +10,10 @@ import { EmptyState } from '../../../shared/ui/empty-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { AdminApi } from '../data/admin-api';
 import { AdminUser } from '../data/admin-models';
-import { AdminPage } from '../ui/admin-page';
-import { formatDateTime } from '../ui/format';
-import { Pill } from '../ui/pill';
-import { Toast, errorMessage } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { formatDateTime } from '../../../shared/ui/format';
+import { Pill } from '../../../shared/ui/pill';
+import { Toast, errorMessage } from '../../../shared/ui/toast';
 
 /**
  * ADM-10: sign-in accounts and their roles (name, email, last sign-in only; no
@@ -22,7 +22,7 @@ import { Toast, errorMessage } from '../ui/toast';
 @Component({
   selector: 'app-admin-users',
   imports: [
-    AdminPage,
+    PortalPage,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -33,7 +33,7 @@ import { Toast, errorMessage } from '../ui/toast';
     LucideSearch,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Users"
       description="Everyone who has signed in. Give admin access only to people who run the clinic."
     >
@@ -110,7 +110,7 @@ import { Toast, errorMessage } from '../ui/toast';
           </button>
         }
       }
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .search {

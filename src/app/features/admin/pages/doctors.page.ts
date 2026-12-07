@@ -10,11 +10,11 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { AdminApi } from '../data/admin-api';
 import { AdminData } from '../../../data/admin-data';
 import { ApplicationStatus, DoctorApplication } from '../data/admin-models';
-import { AdminPage } from '../ui/admin-page';
-import { doctorName, formatDateTime } from '../ui/format';
-import { Pill, PillTone } from '../ui/pill';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { doctorName, formatDateTime } from '../../../shared/ui/format';
+import { Pill, PillTone } from '../../../shared/ui/pill';
 import { AskReason } from '../ui/reason-dialog';
-import { Toast } from '../ui/toast';
+import { Toast } from '../../../shared/ui/toast';
 
 type Filter = ApplicationStatus | 'all';
 
@@ -28,7 +28,7 @@ const APP_TONE: Record<ApplicationStatus, PillTone> = {
 @Component({
   selector: 'app-admin-doctors',
   imports: [
-    AdminPage,
+    PortalPage,
     MatTabsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -40,7 +40,7 @@ const APP_TONE: Record<ApplicationStatus, PillTone> = {
     LucideFileText,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Doctors"
       description="Approve new doctors and manage who can use the doctor workspace."
     >
@@ -127,6 +127,18 @@ const APP_TONE: Record<ApplicationStatus, PillTone> = {
                           <dd>{{ a.qualifications!.join(', ') }}</dd>
                         </div>
                       }
+                      @if (a.specializations?.length) {
+                        <div>
+                          <dt>Specialisations</dt>
+                          <dd>{{ a.specializations!.join(', ') }}</dd>
+                        </div>
+                      }
+                      @if (a.resubmitted) {
+                        <div>
+                          <dt>Note</dt>
+                          <dd>Resubmitted after changes</dd>
+                        </div>
+                      }
                     </dl>
                     @if (a.status === 'rejected' && a.reviewNote) {
                       <p class="m-0 rounded-md bg-sand-light p-3 text-sm">
@@ -205,6 +217,20 @@ const APP_TONE: Record<ApplicationStatus, PillTone> = {
                       </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                      @if (d.status && d.uid) {
+                        <button
+                          matButton="outlined"
+                          type="button"
+                          [disabled]="busy() === d.id"
+                          (click)="grantAccess(d)"
+                        >
+                          Give workspace access
+                        </button>
+                      } @else if (d.status) {
+                        <span class="self-center text-sm text-ink-soft"
+                          >No sign-in account linked</span
+                        >
+                      }
                       @if (d.status) {
                         <button
                           matButton
@@ -233,7 +259,7 @@ const APP_TONE: Record<ApplicationStatus, PillTone> = {
           </div>
         </mat-tab>
       </mat-tab-group>
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     .cards {
@@ -363,6 +389,21 @@ export class AdminDoctorsPage {
       'Doctor suspended.',
     );
     this.doctors.reload();
+  }
+
+  /**
+   * Adds the doctor role to the profile's linked account (e.g. the legacy profile,
+   * which was never approved in-app). Safe to repeat.
+   */
+  protected async grantAccess(d: DoctorProfile): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: `Give ${this.name(d)} workspace access?`,
+      message:
+        'Their linked Google account can then open the doctor workspace to edit this profile, timings and payments. They may need to sign out and back in.',
+      confirmLabel: 'Give access',
+    });
+    if (!ok) return;
+    await this.run(d.id, () => this.api.setDoctorSuspended(d.id, false), 'Access given.');
   }
 
   protected async reinstate(d: DoctorProfile): Promise<void> {

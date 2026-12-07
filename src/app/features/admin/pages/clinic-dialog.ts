@@ -19,8 +19,8 @@ import { Clinic } from '../../../data/models';
 import { slugify } from '../../../data/slug';
 import { AdminApi } from '../data/admin-api';
 import { AdminData } from '../../../data/admin-data';
-import { ImageField } from '../ui/image-field';
-import { Toast } from '../ui/toast';
+import { ImageField } from '../../../shared/ui/image-field';
+import { Toast } from '../../../shared/ui/toast';
 
 interface ClinicModel {
   name: string;

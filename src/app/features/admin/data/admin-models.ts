@@ -11,9 +11,11 @@ export interface DoctorApplication {
   phone?: string;
   designation?: string;
   qualifications?: string[];
+  specializations?: string[];
   experienceYears?: number;
   registration?: { number?: string; council?: string };
   certificateFileId?: string;
+  resubmitted?: boolean;
   status: ApplicationStatus;
   reviewNote?: string | null;
   submittedAt?: Date;

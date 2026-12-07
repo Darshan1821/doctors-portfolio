@@ -41,6 +41,8 @@ beforeEach(async () => {
       ['doctors/docA', { firstName: 'A', status: 'approved', uid: 'docA', bio: 'x' }],
       ['doctors/docA/private/settings', { upiId: 'clinic@upi' }],
       ['doctors/docA/schedules/c1', { slotMinutes: 15 }],
+      // Legacy profile: id predates sign-in, linked to docA by its `uid` field.
+      ['doctors/legacy1', { firstName: 'S', status: true, uid: 'docA' }],
       ['careLinks/docA_p1', { source: 'booking' }],
       ['patients/p1', { name: 'Asha', accountUid: 'pat1', ownerUid: 'pat1' }],
       ['patients/p2', { name: 'Bina', accountUid: 'pat2', ownerUid: 'pat2' }],
@@ -190,6 +192,19 @@ describe('doctor profile and workspace', () => {
     await assertFails(setDoc(doc(docB(), 'doctors/docA/schedules/c1'), { slotMinutes: 5 }));
   });
 
+  it('a legacy profile linked by uid is editable by that doctor only', async () => {
+    await assertSucceeds(updateDoc(doc(docA(), 'doctors/legacy1'), { bio: 'Hello' }));
+    await assertFails(updateDoc(doc(docA(), 'doctors/legacy1'), { uid: 'docB' }));
+    await assertFails(updateDoc(doc(docB(), 'doctors/legacy1'), { bio: 'Hacked' }));
+    await assertSucceeds(setDoc(doc(docA(), 'doctors/legacy1/schedules/c1'), { slotMinutes: 20 }));
+    await assertSucceeds(
+      setDoc(doc(docA(), 'doctors/legacy1/private/settings'), { upiId: 'x@upi' }),
+    );
+    await assertSucceeds(setDoc(doc(docA(), 'doctors/legacy1/leaves/l1'), { from: '2026-12-24' }));
+    await assertFails(setDoc(doc(docB(), 'doctors/legacy1/leaves/l1'), { from: '2026-12-24' }));
+    await assertFails(getDoc(doc(docB(), 'doctors/legacy1/private/settings')));
+  });
+
   it('templates, medicines, protocols are per doctor', async () => {
     await assertSucceeds(setDoc(doc(docA(), 'prescriptionTemplates/docA_c1'), { paper: 'A4' }));
     await assertFails(setDoc(doc(docB(), 'prescriptionTemplates/docA_c1'), { paper: 'A4' }));
@@ -217,6 +232,20 @@ describe('doctor profile and workspace', () => {
     await assertFails(updateDoc(doc(docA(), 'faqs/fA'), { authorUid: 'docB' }));
     await assertFails(updateDoc(doc(docB(), 'faqs/fA'), { active: false }));
     await assertFails(setDoc(doc(pat1(), 'blogs/bX'), { authorUid: 'pat1', status: true }));
+    await assertSucceeds(setDoc(doc(docA(), 'blogs/bA'), { authorUid: 'docA', status: false }));
+    await assertFails(deleteDoc(doc(docB(), 'blogs/bA')));
+    await assertSucceeds(deleteDoc(doc(docA(), 'blogs/bA')));
+  });
+});
+
+describe('clinic holidays', () => {
+  it('anyone reads, only admins write, ids are dates', async () => {
+    await assertSucceeds(
+      setDoc(doc(admin(), 'clinics/c1/holidays/2026-11-08'), { name: 'Diwali' }),
+    );
+    await assertFails(setDoc(doc(admin(), 'clinics/c1/holidays/diwali'), { name: 'Diwali' }));
+    await assertFails(setDoc(doc(docA(), 'clinics/c1/holidays/2026-11-09'), { name: 'X' }));
+    await assertSucceeds(getDocs(collection(anon(), 'clinics/c1/holidays')));
   });
 });
 

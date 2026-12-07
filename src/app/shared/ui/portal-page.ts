@@ -1,8 +1,8 @@
 import { Component, input } from '@angular/core';
 
-/** Page title, one-line purpose and an actions slot (`[actions]`), shared by admin pages. */
+/** Page title, one-line purpose and an actions slot (`[actions]`), shared by the admin and doctor pages. */
 @Component({
-  selector: 'app-admin-page',
+  selector: 'app-portal-page',
   // `title` is an input; drop the native attribute so hovering shows no browser tooltip.
   host: { '[attr.title]': 'null' },
   template: `
@@ -47,7 +47,7 @@ import { Component, input } from '@angular/core';
     }
   `,
 })
-export class AdminPage {
+export class PortalPage {
   readonly title = input.required<string>();
   readonly description = input<string>();
 }

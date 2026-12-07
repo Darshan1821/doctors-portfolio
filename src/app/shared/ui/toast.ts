@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ApiError } from '../../../core/api/worker-api';
+import { ApiError } from '../../core/api/worker-api';
 
 /** Short confirmations and readable errors for admin actions. */
 @Service()

@@ -121,7 +121,8 @@ export interface NavItem {
             <mat-menu #userMenu="matMenu" xPosition="before">
               <div class="menu-email">{{ user.email }}</div>
               <button mat-menu-item type="button" (click)="signOut()">
-                <svg lucideLogOut [size]="18" aria-hidden="true"></svg> Sign out
+                <svg lucideLogOut matMenuItemIcon [size]="18" aria-hidden="true"></svg>
+                <span>Sign out</span>
               </button>
             </mat-menu>
           }
@@ -302,6 +303,11 @@ export interface NavItem {
       background: var(--app-olive);
       color: #fff;
       font-size: 0.875rem;
+    }
+    svg[matMenuItemIcon] {
+      flex-shrink: 0;
+      margin-right: 0.75rem;
+      color: var(--app-ink-soft);
     }
     .menu-email {
       padding: 0.5rem 1rem;

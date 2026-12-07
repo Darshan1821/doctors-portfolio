@@ -8,8 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { Treatment, TreatmentCategory } from '../../../data/models';
 import { slugify } from '../../../data/slug';
 import { AdminData } from '../../../data/admin-data';
-import { ImageField } from '../ui/image-field';
-import { Toast } from '../ui/toast';
+import { ImageField } from '../../../shared/ui/image-field';
+import { Toast } from '../../../shared/ui/toast';
 
 export type CatalogueDialogData =
   | { kind: 'category'; item?: TreatmentCategory }

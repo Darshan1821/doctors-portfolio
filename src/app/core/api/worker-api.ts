@@ -39,6 +39,31 @@ export class WorkerApi {
     return this.request<T>('GET', path, undefined, options);
   }
 
+  /** Authenticated raw upload (`POST /files`): the file is the body, its name a header. */
+  async upload<T>(path: string, file: File): Promise<T> {
+    const token = await this.auth.getIdToken();
+    if (!token) throw new ApiError(401, 'unauthenticated', 'Sign in to continue.');
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': file.type || 'application/octet-stream',
+        'x-file-name': encodeURIComponent(file.name).slice(0, 200),
+      },
+      body: file,
+    }).catch(() => {
+      throw new ApiError(0, 'network', 'You appear to be offline. Please try again.');
+    });
+    const payload = (await res.json().catch(() => ({}))) as {
+      error?: { code?: string; message?: string; details?: Record<string, string> };
+    };
+    if (!res.ok) {
+      const e = payload.error ?? {};
+      throw new ApiError(res.status, e.code ?? 'unknown', e.message ?? 'Upload failed.', e.details);
+    }
+    return payload as T;
+  }
+
   /** Authenticated file download (private files streamed from the clinic Drive). */
   async blob(path: string): Promise<Blob> {
     const token = await this.auth.getIdToken();

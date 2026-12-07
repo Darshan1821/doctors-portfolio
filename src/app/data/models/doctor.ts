@@ -1,6 +1,8 @@
 /** Public doctor profile: `doctors/{uid}`. No personal/contact PII here (PRD §8.3). */
 export interface DoctorProfile {
   id: string;
+  /** Sign-in account of the doctor (equals `id` for doctors who applied in-app). */
+  uid?: string;
   firstName: string;
   lastName: string;
   slug?: string;
@@ -18,6 +20,8 @@ export interface DoctorProfile {
   clinicIds: string[];
   treatmentIds?: string[];
   fees?: Record<string, number>;
+  /** Per-treatment note the doctor adds (e.g. duration or what to expect). */
+  treatmentNotes?: Record<string, string>;
   published?: boolean;
   /** Legacy field from the old admin portal (true = active). */
   status: boolean;
@@ -59,6 +63,7 @@ export function toDoctorProfile(raw: LegacyDoctorDoc & Partial<DoctorProfile>): 
       : undefined);
   return {
     id: raw.id,
+    uid: raw.uid,
     firstName: raw.firstName,
     lastName: raw.lastName,
     slug: raw.slug,
@@ -75,6 +80,7 @@ export function toDoctorProfile(raw: LegacyDoctorDoc & Partial<DoctorProfile>): 
     clinicIds: raw.clinicIds ?? [],
     treatmentIds: raw.treatmentIds,
     fees: raw.fees,
+    treatmentNotes: raw.treatmentNotes,
     published: raw.published,
     status: raw.status,
   };

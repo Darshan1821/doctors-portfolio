@@ -40,6 +40,15 @@ service cloud.firestore {
     function isDoctor() {
       return signedIn() && request.auth.token.doctor == true;
     }
+    /**
+     * The calling doctor owns this profile: the document id is their uid (new
+     * doctors), or its `uid` field links it to them (the legacy profile, whose id
+     * predates sign-in). Costs one read when the id differs.
+     */
+    function ownsDoctor(id) {
+      return isDoctor() && (id == me()
+        || get(/databases/$(database)/documents/doctors/$(id)).data.get('uid', '') == me());
+    }
     /** A care link exists between the calling doctor and this patient (PRD §4). */
     function careLinked(patientId) {
       return isDoctor() && exists(/databases/$(database)/documents/careLinks/$(me() + '_' + patientId));
@@ -69,6 +78,11 @@ service cloud.firestore {
     match /clinics/{id} {
       allow read: if true;
       allow write: if isAdmin();
+      // Clinic-wide closures (id = yyyy-MM-dd). Public: booking skips these days for every doctor.
+      match /holidays/{date} {
+        allow read: if true;
+        allow write: if isAdmin() && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      }
     }
     match /treatment-categories/{id} {
       allow read: if true;
@@ -83,23 +97,25 @@ service cloud.firestore {
       allow write: if isAdmin();
       // The Worker creates the profile on approval; the doctor edits profile fields only
       // (never status, uid or approval data).
-      allow update: if isDoctor() && id == me() && onlyChanges([
-                      'firstName', 'lastName', 'slug', 'photoUrl', 'designation', 'qualifications', 'bio',
-                      'experienceYears', 'patientsTreated', 'specializations', 'languages',
-                      'clinicIds', 'treatmentIds', 'fees', 'published', 'updatedAt']);
+      allow update: if isDoctor() && (id == me() || resource.data.get('uid', '') == me())
+                    && onlyChanges([
+                      'firstName', 'lastName', 'slug', 'previousSlugs', 'photoUrl', 'designation',
+                      'qualifications', 'bio', 'experienceYears', 'patientsTreated', 'specializations',
+                      'languages', 'clinicIds', 'treatmentIds', 'treatmentNotes', 'fees', 'published',
+                      'updatedAt']);
 
       // UPI ID, QR, booking policy: the doctor only (the Worker reads it for checkout).
       match /private/{docId} {
-        allow read, write: if isDoctor() && id == me();
+        allow read, write: if ownsDoctor(id);
       }
       // Public so patients' browsers can compute free slots (PRD §8.7); no PII.
       match /schedules/{locationId} {
         allow read: if true;
-        allow write: if isDoctor() && id == me();
+        allow write: if ownsDoctor(id);
       }
       match /leaves/{leaveId} {
         allow read: if true;
-        allow create, update, delete: if isDoctor() && id == me();
+        allow create, update, delete: if ownsDoctor(id);
       }
     }
 
@@ -117,6 +133,7 @@ service cloud.firestore {
       allow write: if isAdmin();
       allow create: if isDoctor() && request.resource.data.authorUid == me();
       allow update: if isDoctor() && resource.data.authorUid == me() && unchanged('authorUid');
+      allow delete: if isDoctor() && resource.data.authorUid == me();
     }
     match /testimonials/{id} {
       allow read: if resource.data.published == true || isAdmin();

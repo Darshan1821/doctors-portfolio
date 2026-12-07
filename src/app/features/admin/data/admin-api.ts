@@ -1,3 +1,4 @@
+import { uploadToCloudinary } from '../../../core/api/cloudinary-upload';
 import { Service, inject } from '@angular/core';
 import { WorkerApi } from '../../../core/api/worker-api';
 import { AdminUser } from './admin-models';
@@ -56,32 +57,7 @@ export class AdminApi {
   }
 
   /** Signed Cloudinary upload for catalogue images (clinic, treatment, category, site). */
-  async uploadImage(
-    file: File,
-    target: 'clinic' | 'treatment' | 'category' | 'site',
-  ): Promise<string> {
-    const sig = await this.api.post<{
-      cloudName: string;
-      apiKey: string;
-      folder: string;
-      timestamp: string;
-      signature: string;
-    }>('/uploads/cloudinary-signature', { target }, { auth: true });
-    const form = new FormData();
-    form.append('file', file);
-    form.append('api_key', sig.apiKey);
-    form.append('folder', sig.folder);
-    form.append('timestamp', sig.timestamp);
-    form.append('signature', sig.signature);
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, {
-      method: 'POST',
-      body: form,
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      secure_url?: string;
-      error?: { message?: string };
-    };
-    if (!res.ok || !body.secure_url) throw new Error(body.error?.message ?? 'Upload failed.');
-    return body.secure_url;
+  uploadImage(file: File, target: 'clinic' | 'treatment' | 'category' | 'site'): Promise<string> {
+    return uploadToCloudinary(this.api, file, target);
   }
 }

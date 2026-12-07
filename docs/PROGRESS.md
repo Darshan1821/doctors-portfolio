@@ -3,7 +3,7 @@
 Source of truth for what's done and what's pending. Update in the same commit as the work.
 Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ dropped
 
-**Current phase:** P5 (admin): code done and Worker deployed; to be tried with an admin account
+**Current phase:** P6 (doctor onboarding & setup): code done; waiting on owner (rules deploy, Worker redeploy, workspace access for Dr. Shreya)
 **Last updated:** 2026-12-07
 
 ## Summary
@@ -17,7 +17,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ droppe
 | P3: Hero redesign | 🟡 | 11 / 13 |
 | P4: Platform services | 🟡 | 10 / 14 |
 | P5: Admin | 🟡 | 8 / 10 |
-| P6: Doctor onboarding & setup | ⬜ | 0 / 10 |
+| P6: Doctor onboarding & setup | 🟡 | 10 / 10 built, owner deploys pending |
 | P7: Booking | ⬜ | 0 / 14 |
 | P8: Clinical records | ⬜ | 0 / 11 |
 | P9: Engagement & polish | ⬜ | 0 / 11 |
@@ -121,16 +121,19 @@ Built and passing lint, build and unit tests. Not yet clicked through in a brows
 - ✅ Audit log viewer (newest first, load more)
 
 ## P6: Doctor onboarding & setup
-- ⬜ Registration form + certificate upload
-- ⬜ Pending / rejected / approved states
-- ⬜ Profile editor + publish
-- ⬜ Assign clinics
-- ⬜ Assign treatments
-- ⬜ Weekly schedules per clinic + online hours
-- ⬜ Leaves / blocked slots
-- ⬜ Payment settings (business UPI, QR) + booking policy
-- ⬜ Queries inbox
-- ⬜ FAQs + blogs authoring
+Built; lint, unit (33), Worker (51) and rules (32) tests pass; pages checked in a local render. **Owner:** deploy rules, redeploy the Worker, then Admin → Doctors → All doctors → *Give workspace access* for Dr. Shreya.
+- ✅ Registration form + certificate upload: `/doctor/apply` (Google sign-in) → `/doctor/register`; certificate goes to the clinic Drive via `POST /files`; application sent through new Worker route `POST /doctor/application` (validates, checks the certificate is the caller's, emails the clinic; 8 tests)
+- ✅ Pending / rejected (reason shown, edit and resubmit) / approved (*Open workspace* refreshes the sign-in token) states
+- ✅ Profile editor + publish: photo, names, designation, qualifications, specialisations, languages, experience, bio, web address (old address kept in `previousSlugs`, uniqueness checked); publish switch with a readiness checklist
+- ✅ Assign clinics, with a fee per clinic and an online fee
+- ✅ Assign treatments, with an optional note per treatment
+- ✅ Weekly hours per clinic and online: several sessions a day, slot length, gap, "taking bookings" switch, copy Monday to Tue–Sat; checks reversed/overlapping times and clashes across locations (unit tests)
+- 🟡 Time off (date range, part day, one location or all) ✅; clinic-wide holidays set by admin (Clinics → Holidays, optionally all clinics) and shown to doctors ✅ · moving bookings that fall in time off → P7 (calendar)
+- ✅ Payment settings (UPI ID, payee name, optional QR, payment window) + booking rules (horizon, lead time, change/cancel cut-off, pay-at-clinic per clinic, online prepayment); stored in `doctors/{id}/private/settings`
+- ✅ Questions inbox (New / Replied / Closed; email with the question quoted, call, WhatsApp)
+- ✅ FAQs (add, edit, show/hide, reorder) + blog posts (write, edit, publish, delete). Plain text with blank-line paragraphs instead of CKEditor: it is how the site renders posts, keeps HTML out, and adds no dependency
+- ✅ Dashboard: setup checklist with progress, open questions, active locations
+- Linked legacy profile: the legacy doctor document (id predates sign-in) is edited by the doctor whose uid is in its `uid` field (rules `ownsDoctor`); new doctors use `doctors/{uid}`
 
 ## P7: Booking
 - ⬜ Slot calculator (IST) + tests
@@ -188,6 +191,8 @@ Built and passing lint, build and unit tests. Not yet clicked through in a brows
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-07 | P6 built (see section). Rules: doctor may edit the profile linked by `uid`, plus `previousSlugs`/`treatmentNotes`; author may delete own blog post; `clinics/{id}/holidays/{yyyy-MM-dd}` (public read, admin write). **Not deployed: needs owner approval.** Shared UI moved to `shared/ui` (toast, pill, image field, page frame, format); `FirestoreData` serves admin and doctor areas. **Incident:** repeated production builds/previews today used up the Firestore free read quota ("Quota exceeded" during prerender; the live site may be refused reads until the daily reset). Fix: prerender now reads each collection once per build instead of once per page (~2,000 → ~10 reads a build; verify on the next build) |
+| 2026-12-07 | Fixes: Payments & booking and admin Site settings section headings sit inside their cards; payment-window hint no longer overlaps the QR field on phones. `npm start`/dev builds fixed (circular import in `environments/`; prod values now in `environment.base.ts`). Hero data no longer creates resources inside a `computed` (NG0602 in dev prerender; prod silently skipped the check). Verified against emulators, no live reads |
 | 2026-12-07 | Admin form/empty-state alignment: dialog fields stacked with a new global `.app-form-grid` (Material's dialog container style beat Tailwind's `grid` utility, so fields flowed side by side); treatment/category "Web address" shows a live `/treatments/…` preview in its hint instead of a prefix that collided with the label; admin empty and error states sit in a centred white card |
 | 2026-12-07 | Admin fixes from owner testing: Inbox crashed on legacy enquiries whose mobile number is stored as a number (`telUrl`/WhatsApp now accept numbers); clinic and treatment dialogs failed with NG0201 (dialogs now get the route injector so they see `AdminData`); signed-in layout (shared by patient/doctor/admin) filled only 1536px because its class `container` matched Tailwind's `.container` (renamed); new header (account chip with avatar, name and menu) and sidebar (logo, icons, white active item with gold marker, "View website" link); admin page titles no longer show a browser tooltip |
 | 2026-12-07 | P5 admin built: 9 admin pages (dashboard, doctors, inbox, clinics, treatments, content, users, audit log, site settings). Worker: `/admin/doctors/:uid/approve` and `/reject`, `/admin/doctors/:id/suspend`, `/admin/users`, `/admin/users/:uid/admin`, each writing an `auditLog` entry in the same commit; custom claims via Identity Toolkit REST (43 Worker tests). Firestore access for admin pages goes through `src/app/data/admin-data.ts` (lint boundary); `site-content.ts` moved to `src/app/data`. CI no longer deploys to Firebase Hosting (owner: do not host on Firebase) |

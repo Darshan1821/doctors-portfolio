@@ -24,6 +24,7 @@ interface Application {
   phone?: string;
   designation?: string;
   qualifications?: string[];
+  specializations?: string[];
   experienceYears?: number;
   registration?: { number?: string; council?: string };
   status?: 'pending' | 'approved' | 'rejected';
@@ -79,6 +80,7 @@ export const approveDoctor: Handler = async (c) => {
           slug: await uniqueSlug(db, `${app.firstName ?? ''} ${app.lastName ?? ''}`, uid),
           designation: app.designation ?? null,
           qualifications: app.qualifications ?? [],
+          specializations: app.specializations ?? [],
           experienceYears: app.experienceYears ?? null,
           registration: app.registration ?? null,
           clinicIds: [],

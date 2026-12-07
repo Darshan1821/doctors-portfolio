@@ -1,4 +1,11 @@
-import { Injector, Service, computed, inject, runInInjectionContext } from '@angular/core';
+import {
+  Injector,
+  Service,
+  computed,
+  inject,
+  runInInjectionContext,
+  untracked,
+} from '@angular/core';
 import {
   Blog,
   Clinic,
@@ -33,7 +40,10 @@ export class HeroData {
   private load<T>(key: string, loader: () => Promise<T>): TransferResource<T> {
     let res = this.cache.get(key) as TransferResource<T> | undefined;
     if (!res) {
-      res = runInInjectionContext(this.injector, () => transferResource(() => key, loader));
+      // First use is often inside a computed; resources may not be created in a reactive context.
+      res = untracked(() =>
+        runInInjectionContext(this.injector, () => transferResource(() => key, loader)),
+      );
       this.cache.set(key, res);
     }
     return res;

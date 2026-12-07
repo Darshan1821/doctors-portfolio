@@ -23,6 +23,13 @@ export interface ClinicTiming {
   to?: string;
 }
 
+/** `clinics/{id}/holidays/{yyyy-MM-dd}`: the clinic is closed for every doctor that day. */
+export interface ClinicHoliday {
+  /** The date, `yyyy-MM-dd` (India). */
+  id: string;
+  name: string;
+}
+
 export interface TreatmentCategory {
   id: string;
   name: string;

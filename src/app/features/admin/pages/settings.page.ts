@@ -17,9 +17,9 @@ import { LegacyDoctorDoc, SiteSettings } from '../../../data/models';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { SITE_DEFAULTS } from '../../../data/site-content';
 import { AdminData } from '../../../data/admin-data';
-import { AdminPage } from '../ui/admin-page';
-import { doctorName } from '../ui/format';
-import { Toast } from '../ui/toast';
+import { PortalPage } from '../../../shared/ui/portal-page';
+import { doctorName } from '../../../shared/ui/format';
+import { Toast } from '../../../shared/ui/toast';
 
 interface SettingsModel {
   heroTitle: string;
@@ -57,7 +57,7 @@ const URL_RE = /^$|^https:\/\/\S+$/;
 @Component({
   selector: 'app-admin-settings',
   imports: [
-    AdminPage,
+    PortalPage,
     FormField,
     MatButtonModule,
     MatFormFieldModule,
@@ -67,7 +67,7 @@ const URL_RE = /^$|^https:\/\/\S+$/;
     Skeleton,
   ],
   template: `
-    <app-admin-page
+    <app-portal-page
       title="Site settings"
       description="Home page text, contact details and the announcement banner. Leave a field empty to use the default shown in grey."
     >
@@ -195,7 +195,7 @@ const URL_RE = /^$|^https:\/\/\S+$/;
           </div>
         </form>
       }
-    </app-admin-page>
+    </app-portal-page>
   `,
   styles: `
     fieldset {
@@ -207,11 +207,17 @@ const URL_RE = /^$|^https:\/\/\S+$/;
       border-radius: var(--app-radius-lg);
       background: #fff;
     }
+    /* Float takes the legend off the border so it sits inside the card like a heading
+       (as a grid child); the fieldset still names the group for screen readers. */
     legend {
-      padding-inline: 0.25rem;
+      float: left;
+      width: 100%;
+      margin: 0 0 0.75rem;
+      padding: 0;
       font-family: var(--app-font-display);
-      font-size: 1.35rem;
+      font-size: 1.5rem;
       font-weight: 600;
+      line-height: 1.2;
       color: var(--app-olive-dark);
     }
   `,
