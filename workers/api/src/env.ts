@@ -1,0 +1,32 @@
+/** Bindings, vars and secrets (wrangler.jsonc). Optional entries degrade gracefully when unset. */
+export interface Env {
+  CACHE: KVNamespace;
+
+  FIREBASE_PROJECT_ID: string;
+  ALLOWED_ORIGINS: string;
+  ALLOWED_ORIGIN_PATTERN?: string;
+  SITE_URL: string;
+  EMAIL_DAILY_CAP?: string;
+  GITHUB_REPO?: string;
+
+  /** Local development only: talk to the Firestore emulator and accept unsigned emulator ID tokens. */
+  FIRESTORE_EMULATOR_HOST?: string;
+  AUTH_EMULATOR?: string;
+
+  GCP_SA_EMAIL?: string;
+  GCP_SA_PRIVATE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  /** OAuth client + refresh token of the clinic's own Google account (scopes: gmail.send, drive.file). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REFRESH_TOKEN?: string;
+  /** The clinic Gmail address that emails are sent from. */
+  GMAIL_SENDER?: string;
+  /** Optional: Drive folder id for private files; created on first upload when unset. */
+  DRIVE_FOLDER_ID?: string;
+  ADMIN_NOTIFY_EMAIL?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_API_KEY?: string;
+  CLOUDINARY_API_SECRET?: string;
+  GITHUB_TOKEN?: string;
+}

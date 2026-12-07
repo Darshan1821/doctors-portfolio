@@ -1,0 +1,32 @@
+// Cloudflare Worker: the platform's command API (ADR-004, PRD §8.6). Free plan only.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "doctors-portfolio-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Public URL https://doctors-portfolio-api.doctors-portfolio.workers.dev; no per-version preview URLs.
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "dr-shreya-patel",
+    // Comma-separated browser origins allowed to call the API.
+    "ALLOWED_ORIGINS": "https://dr-shreya-patel.web.app,https://dr-shreya-patel.firebaseapp.com,http://localhost:4200",
+    // Hosting preview channels look like https://dr-shreya-patel--<channel>-<hash>.web.app
+    "ALLOWED_ORIGIN_PATTERN": "^https://dr-shreya-patel--[a-z0-9-]+\\.web\\.app$",
+    "SITE_URL": "https://dr-shreya-patel.web.app",
+    "EMAIL_DAILY_CAP": "150",
+    "GITHUB_REPO": "Darshan1821/doctors-portfolio"
+  },
+  // Created with: npx wrangler kv namespace create CACHE
+  "kv_namespaces": [{ "binding": "CACHE", "id": "64fee8d49b6647a8aad69d4c68176317" }],
+  "triggers": {
+    // */15: housekeeping; 21:30 UTC = 03:00 IST nightly rebuild.
+    "crons": ["*/15 * * * *", "30 21 * * *"]
+  }
+  // Secrets (npx wrangler secret put <NAME>), see README.md:
+  // GCP_SA_EMAIL, GCP_SA_PRIVATE_KEY, TURNSTILE_SECRET,
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN, GMAIL_SENDER, ADMIN_NOTIFY_EMAIL,
+  // CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, GITHUB_TOKEN
+}
