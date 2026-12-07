@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideMessageCircle, LucidePhone } from '@lucide/angular';
 import { HeroData } from '../data/hero-data';
-import { telUrl, whatsappUrl } from '../data/site-content';
+import { telUrl, whatsappUrl } from '../../../data/site-content';
 import { SocialLinks } from '../ui/social-links';
 import { heroNav } from './nav-items';
 

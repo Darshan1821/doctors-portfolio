@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideCalendarCheck, LucideMessageCircle, LucidePhone } from '@lucide/angular';
 import { HeroData } from '../data/hero-data';
-import { telUrl, whatsappUrl } from '../data/site-content';
+import { telUrl, whatsappUrl } from '../../../data/site-content';
 
 /** Mobile: fixed Call / WhatsApp / Book bar. Desktop: floating WhatsApp button. */
 @Component({

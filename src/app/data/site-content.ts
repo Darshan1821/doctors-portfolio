@@ -1,4 +1,4 @@
-import { ClinicTiming, SiteSettings } from '../../../data/models';
+import { ClinicTiming, SiteSettings } from './models';
 
 /**
  * Fallbacks for `settings/site` (admin-editable in P8). The values match what the
@@ -32,7 +32,11 @@ export function resolveSettings(saved: SiteSettings | undefined): ResolvedSiteSe
     heroSubtitle: saved?.heroSubtitle || SITE_DEFAULTS.heroSubtitle,
     phone: saved?.phone || SITE_DEFAULTS.phone,
     whatsapp: (saved?.whatsapp || SITE_DEFAULTS.whatsapp).replace(/\D/g, ''),
-    socials: { ...SITE_DEFAULTS.socials, ...saved?.socials },
+    // Admin saves empty links as null: those fall back to the defaults too.
+    socials: {
+      ...SITE_DEFAULTS.socials,
+      ...Object.fromEntries(Object.entries(saved?.socials ?? {}).filter(([, v]) => !!v)),
+    },
   };
 }
 
@@ -42,7 +46,9 @@ export const whatsappUrl = (
   text = 'Hello, I would like to know more about your treatments.',
 ) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 
-export const telUrl = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
+/** Legacy records sometimes store phone numbers as numbers, so accept both. */
+export const telUrl = (phone: string | number | null | undefined) =>
+  `tel:${String(phone ?? '').replace(/[^+\d]/g, '')}`;
 
 export const mapsUrl = (lat: number | string, lng: number | string) =>
   `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;

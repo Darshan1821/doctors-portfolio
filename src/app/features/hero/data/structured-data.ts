@@ -8,7 +8,7 @@ import {
   doctorSlug,
 } from '../../../data/models';
 import { Crumb } from '../ui/page-header';
-import { ResolvedSiteSettings } from './site-content';
+import { ResolvedSiteSettings } from '../../../data/site-content';
 
 /** schema.org builders for the hero pages (PRD HERO-10). `abs` makes absolute URLs. */
 type Abs = (path: string) => string;

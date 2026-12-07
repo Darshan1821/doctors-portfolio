@@ -2,6 +2,7 @@ import type { Env } from './env';
 import { runCron } from './cron';
 import { errorResponse, json, preflight, withCors } from './http';
 import { Router } from './router';
+import { approveDoctor, listUsers, rejectDoctor, setAdmin, suspendDoctor } from './routes/admin';
 import { cloudinarySignature } from './routes/cloudinary';
 import { downloadFile, uploadFile } from './routes/files';
 import { submitAppFeedback, submitQuery } from './routes/forms';
@@ -13,7 +14,12 @@ export const router = new Router()
   .on('POST', '/forms/app-feedback', submitAppFeedback)
   .on('POST', '/uploads/cloudinary-signature', cloudinarySignature)
   .on('POST', '/files', uploadFile)
-  .on('GET', '/files/:id', downloadFile);
+  .on('GET', '/files/:id', downloadFile)
+  .on('POST', '/admin/doctors/:uid/approve', approveDoctor)
+  .on('POST', '/admin/doctors/:uid/reject', rejectDoctor)
+  .on('POST', '/admin/doctors/:id/suspend', suspendDoctor)
+  .on('GET', '/admin/users', listUsers)
+  .on('POST', '/admin/users/:uid/admin', setAdmin);
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {

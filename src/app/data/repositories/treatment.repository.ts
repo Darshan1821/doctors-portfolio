@@ -30,7 +30,9 @@ export class TreatmentRepository {
    * The catalogue is small, so callers filter by category in memory.
    */
   listAllPublishedTreatments(): Promise<Treatment[]> {
-    return readList<Treatment>(query(this.treatments, where('status', '==', true), orderBy('name')));
+    return readList<Treatment>(
+      query(this.treatments, where('status', '==', true), orderBy('name')),
+    );
   }
 
   async listPublishedTreatments(categoryId: string): Promise<Treatment[]> {

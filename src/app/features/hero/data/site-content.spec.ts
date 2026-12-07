@@ -1,5 +1,5 @@
 import { excerpt } from './structured-data';
-import { SITE_DEFAULTS, resolveSettings, telUrl, whatsappUrl } from './site-content';
+import { SITE_DEFAULTS, resolveSettings, telUrl, whatsappUrl } from '../../../data/site-content';
 
 describe('site content', () => {
   it('falls back to defaults and keeps saved values', () => {

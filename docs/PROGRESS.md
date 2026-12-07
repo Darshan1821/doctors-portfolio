@@ -3,7 +3,7 @@
 Source of truth for what's done and what's pending. Update in the same commit as the work.
 Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ dropped
 
-**Current phase:** P4 (platform services): code done, waiting on owner setup
+**Current phase:** P5 (admin): code done and Worker deployed; to be tried with an admin account
 **Last updated:** 2026-12-07
 
 ## Summary
@@ -16,7 +16,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ droppe
 | P2: Design system | ✅ | 11 / 11 |
 | P3: Hero redesign | 🟡 | 11 / 13 |
 | P4: Platform services | 🟡 | 10 / 14 |
-| P5: Admin | ⬜ | 0 / 10 |
+| P5: Admin | 🟡 | 8 / 10 |
 | P6: Doctor onboarding & setup | ⬜ | 0 / 10 |
 | P7: Booking | ⬜ | 0 / 14 |
 | P8: Clinical records | ⬜ | 0 / 11 |
@@ -108,16 +108,17 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ droppe
 - ➖ Delete Supabase project + `supabase/`: moved to P10 (the legacy site still calls it; the new repo never had `supabase/`)
 
 ## P5: Admin
-- ⬜ Admin shell + dashboard
-- ⬜ Doctor approvals (review, approve/reject, suspend)
-- ⬜ Clinics CRUD
-- ⬜ Treatments + categories CRUD
-- ⬜ General queries triage
-- ⬜ App feedback
-- ⬜ Testimonial / blog / FAQ moderation
-- ⬜ Site settings
-- ⬜ Users & admin grants
-- ⬜ Audit log viewer
+Built and passing lint, build and unit tests. Not yet clicked through in a browser with an admin account.
+- ✅ Admin shell + dashboard (counts: pending applications, open enquiries, new feedback, doctors, clinics)
+- 🟡 Doctor approvals: review application + certificate (opens via `/files/:id`), approve (creates a hidden `doctors/{uid}` profile, sets the `doctor` claim, emails the doctor), reject with reason, suspend/reinstate (revokes sessions). Worker routes + 12 tests ✅ · owner gave the Worker service account (`cloud-and-firebase-user`) the Firebase Authentication Admin role and redeployed the Worker on 2026-12-07 (`/admin/users` answers 401 without sign-in) · to be tried with an admin account
+- ✅ Clinics CRUD (address, map coordinates, timings, photo via signed Cloudinary upload; hide instead of delete)
+- ✅ Treatments + categories CRUD (one grouped view; slugs; legacy `categoryName` kept in sync)
+- ✅ General queries triage (status pending / in progress / resolved; email, call, WhatsApp shortcuts)
+- ✅ App feedback (new / reviewed / done)
+- ✅ Testimonial / blog / FAQ moderation (publish/hide toggles)
+- ✅ Site settings (`settings/site`; empty fields fall back to the site defaults, shown as placeholders)
+- 🟡 Users & admin grants: list sign-in accounts, make/remove admin (cannot remove yourself), audited · Worker deployed; to be tried with an admin account
+- ✅ Audit log viewer (newest first, load more)
 
 ## P6: Doctor onboarding & setup
 - ⬜ Registration form + certificate upload
@@ -187,6 +188,9 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ droppe
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-07 | Admin form/empty-state alignment: dialog fields stacked with a new global `.app-form-grid` (Material's dialog container style beat Tailwind's `grid` utility, so fields flowed side by side); treatment/category "Web address" shows a live `/treatments/…` preview in its hint instead of a prefix that collided with the label; admin empty and error states sit in a centred white card |
+| 2026-12-07 | Admin fixes from owner testing: Inbox crashed on legacy enquiries whose mobile number is stored as a number (`telUrl`/WhatsApp now accept numbers); clinic and treatment dialogs failed with NG0201 (dialogs now get the route injector so they see `AdminData`); signed-in layout (shared by patient/doctor/admin) filled only 1536px because its class `container` matched Tailwind's `.container` (renamed); new header (account chip with avatar, name and menu) and sidebar (logo, icons, white active item with gold marker, "View website" link); admin page titles no longer show a browser tooltip |
+| 2026-12-07 | P5 admin built: 9 admin pages (dashboard, doctors, inbox, clinics, treatments, content, users, audit log, site settings). Worker: `/admin/doctors/:uid/approve` and `/reject`, `/admin/doctors/:id/suspend`, `/admin/users`, `/admin/users/:uid/admin`, each writing an `auditLog` entry in the same commit; custom claims via Identity Toolkit REST (43 Worker tests). Firestore access for admin pages goes through `src/app/data/admin-data.ts` (lint boundary); `site-content.ts` moved to `src/app/data`. CI no longer deploys to Firebase Hosting (owner: do not host on Firebase) |
 | 2026-12-07 | Doctor name → "Dr. Shreya Patel" (owner): `npm run rename-doctor` (dry-run default; sets `lastName`, moves `slug` to `shreya-patel`, keeps the old one in `previousSlugs`; verified on the emulator). `/doctors/<old-slug>` redirects in the browser. **Owner to run `--apply` on production** (the local key now gets "insufficient permissions"). Empty FAQ/blog pages are `noindex` and left out of the sitemap (28 URLs); "About <category>" and profile category links are 44px targets |
 | 2026-12-07 | UI review (ui-ux-pro checklist + axe-core 4.14 on 11 pages × 375/1280px). Fixed: footer headings contrast 3.1→4.7:1 (new `--app-gold-on-dark`); header/footer exposed as banner/contentinfo landmarks, floating WhatsApp inside the "Quick contact" nav; all Material buttons 44px, icon buttons 48px, nav links/footer links/treatment chips ≥44px, breadcrumbs ≥24px; heading order (cards on /clinics and /doctors are h2, empty state h2); header tagline 11.2→12px; patient/doctor/admin sign-in page restyled (brand card, 48px Google button with official G mark, privacy hint). Result: 0 axe violations, no horizontal scroll, one h1 per page |
 | 2026-12-07 | Removed the separate `/contact` page and its header link (owner: the home page already has the contact form, and Call/WhatsApp are always on screen); `/contact` now redirects to `/#contact` in the browser. 33 prerendered routes, sitemap 30 URLs. Fixed invisible headings on dark bands: global `h1–h3` styles moved into `@layer base` so Tailwind colour utilities win; closing CTA band spacing evened out (32/48px padding, buttons stacked full-width on phones) |

@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LucideCalendarCheck, LucideMessageCircle } from '@lucide/angular';
 import { ResponsiveImage } from '../../../../shared/ui/responsive-image';
 import { HeroData } from '../../data/hero-data';
-import { whatsappUrl } from '../../data/site-content';
+import { whatsappUrl } from '../../../../data/site-content';
 
 /**
  * Home hero. Trust-first order: promise → actions → proof, with the Panchakarma mandala

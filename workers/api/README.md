@@ -37,7 +37,8 @@ All free; none of these steps asks for a card.
 3. **Turnstile**: Cloudflare dashboard → Turnstile → Add widget, hostnames `dr-shreya-patel.web.app`, `localhost`. Put the **site key** in `src/environments/environment.ts` (`turnstileSiteKey`) and the **secret** in the Worker:
    `npx wrangler secret put TURNSTILE_SECRET`
 4. **Service account** (Google Cloud console → IAM → Service accounts → Create) with only the roles
-   *Cloud Datastore User* and *Firebase Cloud Messaging API Admin*. Create a JSON key, then:
+   *Cloud Datastore User*, *Firebase Cloud Messaging API Admin* and *Firebase Authentication Admin*
+   (the last one lets admins approve doctors and grant admin: it sets sign-in roles). Create a JSON key, then:
    ```bash
    npx wrangler secret put GCP_SA_EMAIL         # client_email from the JSON
    npx wrangler secret put GCP_SA_PRIVATE_KEY   # private_key from the JSON (the whole -----BEGIN… block)

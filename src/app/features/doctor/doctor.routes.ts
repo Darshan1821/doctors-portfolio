@@ -1,3 +1,10 @@
+import {
+  LucideCalendarDays,
+  LucideInbox,
+  LucideLayoutDashboard,
+  LucideSettings,
+  LucideUsers,
+} from '@lucide/angular';
 import { Routes } from '@angular/router';
 import { requireRole } from '../../core/auth/role.guard';
 import { provideFirestoreFull } from '../../core/firebase/firestore-full.providers';
@@ -5,11 +12,11 @@ import { SignInRouteData } from '../../shared/ui/sign-in.page';
 import { NavItem } from '../../shared/ui/area-shell';
 
 const nav: NavItem[] = [
-  { label: 'Dashboard', path: '/doctor' },
-  { label: 'Calendar', path: '/doctor/calendar' },
-  { label: 'Requests', path: '/doctor/requests' },
-  { label: 'Patients', path: '/doctor/patients' },
-  { label: 'Settings', path: '/doctor/settings' },
+  { label: 'Dashboard', path: '/doctor', icon: LucideLayoutDashboard },
+  { label: 'Calendar', path: '/doctor/calendar', icon: LucideCalendarDays },
+  { label: 'Requests', path: '/doctor/requests', icon: LucideInbox },
+  { label: 'Patients', path: '/doctor/patients', icon: LucideUsers },
+  { label: 'Settings', path: '/doctor/settings', icon: LucideSettings },
 ];
 
 export const DOCTOR_ROUTES: Routes = [

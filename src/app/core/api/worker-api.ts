@@ -31,7 +31,44 @@ export class WorkerApi {
   readonly configured = this.baseUrl !== '';
 
   async post<T>(path: string, body: unknown, options: ApiOptions = {}): Promise<T> {
-    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    return this.request<T>('POST', path, body, options);
+  }
+
+  /** Authenticated read (e.g. admin user list). */
+  async get<T>(path: string, options: Omit<ApiOptions, 'idempotencyKey'> = {}): Promise<T> {
+    return this.request<T>('GET', path, undefined, options);
+  }
+
+  /** Authenticated file download (private files streamed from the clinic Drive). */
+  async blob(path: string): Promise<Blob> {
+    const token = await this.auth.getIdToken();
+    if (!token) throw new ApiError(401, 'unauthenticated', 'Sign in to continue.');
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => {
+      throw new ApiError(0, 'network', 'You appear to be offline. Please try again.');
+    });
+    if (!res.ok) {
+      const e = (
+        (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } }
+      ).error;
+      throw new ApiError(
+        res.status,
+        e?.code ?? 'unknown',
+        e?.message ?? 'Could not open the file.',
+      );
+    }
+    return res.blob();
+  }
+
+  private async request<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    body: unknown,
+    options: ApiOptions,
+  ): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (method === 'POST') headers['content-type'] = 'application/json';
     if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
     if (options.auth) {
       const token = await this.auth.getIdToken();
@@ -41,9 +78,9 @@ export class WorkerApi {
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl}${path}`, {
-        method: 'POST',
+        method,
         headers,
-        body: JSON.stringify(body),
+        body: method === 'POST' ? JSON.stringify(body) : undefined,
       });
     } catch {
       throw new ApiError(

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, booleanAttribute, input } from '@angular/core';
 import { LucideLeaf } from '@lucide/angular';
 
 /** Friendly empty/error state. Project an action button as content. */
@@ -16,6 +16,7 @@ import { LucideLeaf } from '@lucide/angular';
   host: {
     '[attr.role]': "tone() === 'error' ? 'alert' : null",
     '[class.error]': "tone() === 'error'",
+    '[class.framed]': 'framed()',
   },
   styles: `
     :host {
@@ -28,6 +29,17 @@ import { LucideLeaf } from '@lucide/angular';
     }
     .icon {
       color: var(--app-sand);
+    }
+    :host(.framed) {
+      padding: 3rem 1.5rem;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--app-radius-lg);
+      background: #fff;
+    }
+    h2,
+    p {
+      justify-self: center;
+      text-align: center;
     }
     h2 {
       margin: 0;
@@ -46,4 +58,6 @@ export class EmptyState {
   readonly title = input.required<string>();
   readonly message = input<string>();
   readonly tone = input<'neutral' | 'error'>('neutral');
+  /** White bordered panel, for use inside admin lists and tabs. */
+  readonly framed = input(false, { transform: booleanAttribute });
 }

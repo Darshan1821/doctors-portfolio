@@ -3,7 +3,7 @@ import { LucideMapPin, LucideMessageCircle, LucidePhone } from '@lucide/angular'
 import { RevealDirective } from '../../../../shared/motion/reveal.directive';
 import { SectionHeading } from '../../../../shared/ui/section-heading';
 import { HeroData } from '../../data/hero-data';
-import { telUrl, whatsappUrl } from '../../data/site-content';
+import { telUrl, whatsappUrl } from '../../../../data/site-content';
 import { ContactForm } from '../../ui/contact-form';
 
 import { Backdrop } from '../../ui/backdrop';

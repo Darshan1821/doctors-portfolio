@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LucideCalendarCheck, LucideMessageCircle } from '@lucide/angular';
 import { HeroData } from '../data/hero-data';
-import { whatsappUrl } from '../data/site-content';
+import { whatsappUrl } from '../../../data/site-content';
 
 /** Closing call to action used at the bottom of inner pages. */
 @Component({

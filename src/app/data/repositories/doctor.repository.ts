@@ -13,7 +13,9 @@ export class DoctorRepository {
     const raw = await readList<LegacyDoctorDoc>(
       query(this.col, where('status', '==', true), orderBy('firstName')),
     );
-    return raw.map(toDoctorProfile);
+    // Approved doctors stay hidden until they publish (`published: false`); legacy
+    // profiles have no flag and stay visible.
+    return raw.map(toDoctorProfile).filter((d) => d.published !== false);
   }
 
   async get(id: string): Promise<DoctorProfile | undefined> {

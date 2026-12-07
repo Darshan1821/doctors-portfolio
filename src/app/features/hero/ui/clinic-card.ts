@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { LucideClock, LucideMapPin, LucideNavigation } from '@lucide/angular';
 import { Clinic } from '../../../data/models';
-import { mapsUrl, timingText } from '../data/site-content';
+import { mapsUrl, timingText } from '../../../data/site-content';
 
 @Component({
   selector: 'app-clinic-card',

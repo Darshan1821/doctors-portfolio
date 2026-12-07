@@ -77,7 +77,9 @@ export class Seo {
     const script = this.doc.createElement('script');
     script.id = 'app-jsonld';
     script.type = 'application/ld+json';
-    const graph = Array.isArray(data) ? { '@context': 'https://schema.org', '@graph': data } : { '@context': 'https://schema.org', ...data };
+    const graph = Array.isArray(data)
+      ? { '@context': 'https://schema.org', '@graph': data }
+      : { '@context': 'https://schema.org', ...data };
     // Escape "<" so content can never close the script element.
     script.textContent = JSON.stringify(graph).replace(/</g, '\\u003c');
     this.doc.head.appendChild(script);

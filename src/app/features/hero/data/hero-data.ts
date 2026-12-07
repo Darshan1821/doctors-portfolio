@@ -14,7 +14,7 @@ import { DoctorRepository } from '../../../data/repositories/doctor.repository';
 import { TreatmentRepository } from '../../../data/repositories/treatment.repository';
 import { slugOf } from '../../../data/slug';
 import { TransferResource, transferResource } from '../../../data/transfer-resource';
-import { DOCTOR_FALLBACKS, resolveSettings } from './site-content';
+import { DOCTOR_FALLBACKS, resolveSettings } from '../../../data/site-content';
 
 /**
  * Public catalogue for the hero site. Every collection is small, so each one is read

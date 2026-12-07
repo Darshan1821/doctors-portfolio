@@ -193,3 +193,16 @@ body {
 .mat-mdc-button-base > svg[matButtonIcon][iconPositionEnd] {
   margin-inline: 8px 0;
 }
+
+// Stacked form fields inside dialogs. Material's own container styles beat
+// Tailwind's `grid` utility (it lives in a lower cascade layer), so forms use this class.
+.app-form-grid {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+
+  > mat-form-field,
+  .mat-mdc-form-field {
+    width: 100%;
+  }
+}

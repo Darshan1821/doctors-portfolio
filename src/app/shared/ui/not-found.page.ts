@@ -10,7 +10,10 @@ import { EmptyState } from './empty-state';
   template: `
     <main id="main" class="mx-auto grid max-w-xl justify-items-center gap-6 px-4 py-24 text-center">
       <h1 class="m-0 text-5xl italic">Page not found</h1>
-      <app-empty-state title="We couldn't find that page" message="It may have moved. Try the home page or our treatments." />
+      <app-empty-state
+        title="We couldn't find that page"
+        message="It may have moved. Try the home page or our treatments."
+      />
       <div class="flex flex-wrap justify-center gap-3">
         <a matButton="filled" routerLink="/">Go to home</a>
         <a matButton="outlined" routerLink="/treatments">Treatments</a>

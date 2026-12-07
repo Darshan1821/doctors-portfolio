@@ -12,6 +12,8 @@ export interface Env {
   /** Local development only: talk to the Firestore emulator and accept unsigned emulator ID tokens. */
   FIRESTORE_EMULATOR_HOST?: string;
   AUTH_EMULATOR?: string;
+  /** Local development only: Auth emulator host (e.g. 127.0.0.1:9099) for claims/user admin. */
+  AUTH_EMULATOR_HOST?: string;
 
   GCP_SA_EMAIL?: string;
   GCP_SA_PRIVATE_KEY?: string;

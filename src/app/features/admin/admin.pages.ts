@@ -1,16 +1,52 @@
 import { Routes } from '@angular/router';
 
-const placeholder = () => import('../../shared/ui/placeholder.page').then((m) => m.PlaceholderPage);
-
+/** Admin area pages (P5, PRD §5.4). */
 export const ADMIN_PAGES: Routes = [
-  { path: '', loadComponent: placeholder, data: { title: 'Admin dashboard', phase: 'P5' } },
-  { path: 'doctors', loadComponent: placeholder, data: { title: 'Doctor approvals', phase: 'P5' } },
-  { path: 'clinics', loadComponent: placeholder, data: { title: 'Clinics', phase: 'P5' } },
-  { path: 'treatments', loadComponent: placeholder, data: { title: 'Treatments', phase: 'P5' } },
   {
-    path: 'queries',
-    loadComponent: placeholder,
-    data: { title: 'Queries & feedback', phase: 'P5' },
+    path: '',
+    title: 'Admin',
+    loadComponent: () => import('./pages/dashboard.page').then((m) => m.AdminDashboardPage),
   },
-  { path: 'settings', loadComponent: placeholder, data: { title: 'Site settings', phase: 'P5' } },
+  {
+    path: 'doctors',
+    title: 'Doctors · Admin',
+    loadComponent: () => import('./pages/doctors.page').then((m) => m.AdminDoctorsPage),
+  },
+  {
+    path: 'clinics',
+    title: 'Clinics · Admin',
+    loadComponent: () => import('./pages/clinics.page').then((m) => m.AdminClinicsPage),
+  },
+  {
+    path: 'treatments',
+    title: 'Treatments · Admin',
+    loadComponent: () => import('./pages/treatments.page').then((m) => m.AdminTreatmentsPage),
+  },
+  {
+    path: 'inbox',
+    title: 'Inbox · Admin',
+    loadComponent: () => import('./pages/inbox.page').then((m) => m.AdminInboxPage),
+  },
+  {
+    path: 'content',
+    title: 'Content · Admin',
+    loadComponent: () => import('./pages/content.page').then((m) => m.AdminContentPage),
+  },
+  {
+    path: 'users',
+    title: 'Users · Admin',
+    loadComponent: () => import('./pages/users.page').then((m) => m.AdminUsersPage),
+  },
+  {
+    path: 'audit',
+    title: 'Audit log · Admin',
+    loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage),
+  },
+  {
+    path: 'settings',
+    title: 'Site settings · Admin',
+    loadComponent: () => import('./pages/settings.page').then((m) => m.AdminSettingsPage),
+  },
+  // Old links from notifications/emails.
+  { path: 'queries', redirectTo: 'inbox' },
 ];
