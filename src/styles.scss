@@ -1,0 +1,195 @@
+@use '@angular/material' as mat;
+@use './styles/theme-colors' as brand;
+@use './styles/tokens';
+
+// ---------------------------------------------------------------------------
+// Theme: Material 3 from the brand palette (ADR-003)
+// ---------------------------------------------------------------------------
+html {
+  @include tokens.tokens;
+  @include mat.theme(
+    (
+      color: (
+        primary: brand.$primary-palette,
+        tertiary: brand.$tertiary-palette,
+        theme-type: light,
+      ),
+      typography: (
+        brand-family: var(--app-font-display),
+        plain-family: var(--app-font-body),
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+
+  // Brand-tuned component tweaks (use overrides, never raw --mdc-* variables).
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--app-radius-pill),
+      outlined-container-shape: var(--app-radius-pill),
+      text-container-shape: var(--app-radius-pill),
+      protected-container-shape: var(--app-radius-pill),
+      tonal-container-shape: var(--app-radius-pill),
+      // 44px minimum touch target (WCAG 2.5.5 / ui-ux touch rules); Material's default is 40px.
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      text-container-height: 44px,
+      protected-container-height: 44px,
+      tonal-container-height: 44px,
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: 48px,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-shape: var(--app-radius-md),
+      outlined-container-shape: var(--app-radius-md),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--app-radius-lg),
+    )
+  );
+
+  // Warm cream surfaces instead of the generated neutral.
+  --mat-sys-surface: var(--app-cream);
+  --mat-sys-background: var(--app-cream);
+  --mat-sys-on-surface: var(--app-ink);
+
+  @media (prefers-contrast: more) {
+    @include brand.high-contrast-overrides(light);
+  }
+
+  scroll-behavior: smooth;
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  color-scheme: light;
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  -webkit-font-smoothing: antialiased;
+}
+
+// In Tailwind's base layer so utilities (e.g. `text-cream` on a dark band) can
+// override it; an unlayered rule would beat every layered utility.
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--app-font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--app-olive-dark);
+    text-wrap: balance;
+  }
+}
+
+:lang(gu) {
+  font-family: var(--app-font-gujarati);
+}
+:lang(hi) {
+  font-family: var(--app-font-devanagari);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------------
+// Motion primitives (used with Angular `animate.enter` / `animate.leave`)
+// ---------------------------------------------------------------------------
+@keyframes app-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--app-reveal-distance));
+  }
+}
+@keyframes app-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes app-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.enter-fade-up {
+  animation: app-fade-up var(--app-duration-long) var(--app-ease-emphasized) both;
+}
+.enter-scale {
+  animation: app-scale-in var(--app-duration-medium) var(--app-ease-standard) both;
+}
+.leave-fade {
+  animation: app-fade-out var(--app-duration-short) var(--app-ease-standard) both;
+}
+
+// Scroll reveal (see shared/motion/reveal.directive.ts)
+.app-reveal {
+  opacity: 0;
+  transform: translateY(var(--app-reveal-distance));
+  transition:
+    opacity var(--app-duration-long) var(--app-ease-emphasized),
+    transform var(--app-duration-long) var(--app-ease-emphasized);
+  transition-delay: var(--app-reveal-delay, 0ms);
+}
+.app-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+// Route transitions (router `withViewTransitions()`)
+::view-transition-old(root) {
+  animation: app-fade-out var(--app-duration-short) var(--app-ease-standard) both;
+}
+::view-transition-new(root) {
+  animation: app-fade-up var(--app-duration-medium) var(--app-ease-standard) both;
+}
+
+// ---------------------------------------------------------------------------
+// Print base (prescriptions, receipts; PRD §8.5)
+// ---------------------------------------------------------------------------
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
+
+/* Lucide SVGs projected into Material buttons' icon slot (matButtonIcon).
+   Material only spaces .mat-icon, so give SVG icons the same gap. */
+.mat-mdc-button-base > svg[matButtonIcon] {
+  flex-shrink: 0;
+  margin-inline: 0 8px;
+}
+.mat-mdc-button-base > svg[matButtonIcon][iconPositionEnd] {
+  margin-inline: 8px 0;
+}

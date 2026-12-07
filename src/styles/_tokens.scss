@@ -1,0 +1,51 @@
+// Brand + layout + motion tokens (ADR-003). Single source for Material (via
+// styles.scss) and Tailwind (via tailwind.css `@theme inline`).
+
+@mixin tokens {
+  // ---- Brand (from the legacy site palette) ----
+  --app-olive: #6b7c5e; // 4.0:1 on cream: large text / non-text only
+  --app-olive-dark: #4b5a40;
+  --app-sand: #b8a896;
+  --app-sand-light: #e8e4df;
+  --app-cream: #f6f2ea;
+  --app-gold: #c9a24d; // decorative only (2.2:1 on cream)
+  --app-gold-text: #7d6020; // gold for text (5.3:1 on cream, WCAG AA)
+  --app-gold-on-dark: #e8cc8a; // gold for text on olive-dark (4.7:1, WCAG AA)
+  --app-ink: #3e4034; // body text on light surfaces (AA on cream)
+  --app-ink-soft: #5a5c4a;
+
+  // ---- Typography ----
+  --app-font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --app-font-body: 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-font-gujarati: 'Noto Sans Gujarati', var(--app-font-body);
+  --app-font-devanagari: 'Noto Sans Devanagari', var(--app-font-body);
+
+  // ---- Shape ----
+  --app-radius-sm: 0.5rem;
+  --app-radius-md: 0.875rem;
+  --app-radius-lg: 1.5rem;
+  --app-radius-pill: 999px;
+
+  // ---- Elevation (soft, olive-tinted) ----
+  --app-shadow-1: 0 1px 2px rgb(62 64 52 / 6%), 0 2px 8px rgb(107 124 94 / 8%);
+  --app-shadow-2: 0 4px 12px rgb(62 64 52 / 8%), 0 12px 32px rgb(107 124 94 / 12%);
+
+  // ---- Motion (PRD §10) ----
+  --app-duration-short: 150ms;
+  --app-duration-medium: 250ms;
+  --app-duration-long: 400ms;
+  --app-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --app-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --app-reveal-distance: 12px;
+
+  // ---- Layout ----
+  --app-content-max: 72rem;
+  --app-gutter: clamp(1rem, 4vw, 2rem);
+
+  @media (prefers-reduced-motion: reduce) {
+    --app-duration-short: 0ms;
+    --app-duration-medium: 0ms;
+    --app-duration-long: 0ms;
+    --app-reveal-distance: 0px;
+  }
+}

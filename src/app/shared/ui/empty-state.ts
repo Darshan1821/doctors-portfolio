@@ -1,0 +1,49 @@
+import { Component, input } from '@angular/core';
+import { LucideLeaf } from '@lucide/angular';
+
+/** Friendly empty/error state. Project an action button as content. */
+@Component({
+  selector: 'app-empty-state',
+  imports: [LucideLeaf],
+  template: `
+    <svg lucideLeaf [size]="40" class="icon"></svg>
+    <h2>{{ title() }}</h2>
+    @if (message()) {
+      <p>{{ message() }}</p>
+    }
+    <ng-content />
+  `,
+  host: {
+    '[attr.role]': "tone() === 'error' ? 'alert' : null",
+    '[class.error]': "tone() === 'error'",
+  },
+  styles: `
+    :host {
+      display: grid;
+      justify-items: center;
+      gap: 0.5rem;
+      padding: 2rem 1rem;
+      text-align: center;
+      color: var(--app-ink-soft);
+    }
+    .icon {
+      color: var(--app-sand);
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    p {
+      margin: 0;
+      max-width: 28rem;
+    }
+    :host(.error) .icon {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class EmptyState {
+  readonly title = input.required<string>();
+  readonly message = input<string>();
+  readonly tone = input<'neutral' | 'error'>('neutral');
+}

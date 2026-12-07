@@ -1,0 +1,36 @@
+/* Tailwind v4 layered on the same tokens as Material (ADR-003). */
+@import 'tailwindcss';
+
+@theme inline {
+  --color-primary: var(--mat-sys-primary);
+  --color-on-primary: var(--mat-sys-on-primary);
+  --color-primary-container: var(--mat-sys-primary-container);
+  --color-secondary-container: var(--mat-sys-secondary-container);
+  --color-tertiary: var(--mat-sys-tertiary);
+  --color-surface: var(--mat-sys-surface);
+  --color-surface-container: var(--mat-sys-surface-container);
+  --color-surface-container-high: var(--mat-sys-surface-container-high);
+  --color-outline: var(--mat-sys-outline);
+  --color-outline-variant: var(--mat-sys-outline-variant);
+  --color-error: var(--mat-sys-error);
+
+  --color-olive: var(--app-olive);
+  --color-olive-dark: var(--app-olive-dark);
+  --color-sand: var(--app-sand);
+  --color-sand-light: var(--app-sand-light);
+  --color-cream: var(--app-cream);
+  --color-gold: var(--app-gold);
+  --color-gold-text: var(--app-gold-text);
+  --color-ink: var(--app-ink);
+  --color-ink-soft: var(--app-ink-soft);
+
+  --font-display: var(--app-font-display);
+  --font-sans: var(--app-font-body);
+
+  --radius-sm: var(--app-radius-sm);
+  --radius-md: var(--app-radius-md);
+  --radius-lg: var(--app-radius-lg);
+
+  --shadow-soft: var(--app-shadow-1);
+  --shadow-soft-lg: var(--app-shadow-2);
+}
