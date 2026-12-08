@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { PatientStore } from '../data/patient-store';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideChevronRight } from '@lucide/angular';
 import { nextStep, slotLabel } from '../../../data/booking/booking-ui';
@@ -13,7 +14,9 @@ import { StatusChip } from '../../../shared/ui/status-chip';
     <a class="card" [routerLink]="['/patient/appointments', a().id]" [class.action]="!!step()">
       <span class="grid min-w-0 flex-1 gap-1">
         <span class="font-semibold">{{ when() }}</span>
-        <span class="text-sm text-ink-soft">{{ a().doctorName }} · {{ a().locationName }}</span>
+        <span class="text-sm text-ink-soft"
+          >{{ a().doctorName }} · {{ a().locationName }}{{ store.forLabel(a()) }}</span
+        >
         @if (step(); as s) {
           <span class="text-sm step">{{ s }}</span>
         }
@@ -55,6 +58,7 @@ import { StatusChip } from '../../../shared/ui/status-chip';
 })
 export class AppointmentCard {
   readonly a = input.required<Appointment>();
+  protected readonly store = inject(PatientStore);
   protected readonly when = computed(() => slotLabel(this.a()));
   protected readonly step = computed(() => nextStep(this.a()));
 }

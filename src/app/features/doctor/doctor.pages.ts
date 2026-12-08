@@ -37,6 +37,26 @@ export const DOCTOR_PAGES: Routes = [
     title: 'Prescribing',
   },
   {
+    path: 'today',
+    loadComponent: () => import('./pages/queue.page').then((m) => m.DoctorQueuePage),
+    title: 'Today',
+  },
+  {
+    path: 'ledger',
+    loadComponent: () => import('./pages/ledger.page').then((m) => m.DoctorLedgerPage),
+    title: 'Ledger',
+  },
+  {
+    path: 'insights',
+    loadComponent: () => import('./pages/insights.page').then((m) => m.DoctorInsightsPage),
+    title: 'Insights',
+  },
+  {
+    path: 'feedback',
+    loadComponent: () => import('./pages/feedback.page').then((m) => m.DoctorFeedbackPage),
+    title: 'Feedback',
+  },
+  {
     path: 'questions',
     loadComponent: () => import('./pages/questions.page').then((m) => m.DoctorQuestionsPage),
     title: 'Questions',

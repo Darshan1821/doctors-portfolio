@@ -10,6 +10,7 @@ import { dayLabel, slotLabel } from '../../../data/booking/booking-ui';
 import { Appointment } from '../../../data/booking/types';
 import { Prescription } from '../../../data/clinical/rx';
 import { MAX_REPORT_BYTES, REPORT_TYPES, Report } from '../../../data/clinical/types';
+import { injectOnline } from '../../../shared/online';
 import { valueOf } from '../../../shared/resource-value';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { formatDateTime } from '../../../shared/ui/format';
@@ -17,6 +18,7 @@ import { Pill } from '../../../shared/ui/pill';
 import { PortalPage } from '../../../shared/ui/portal-page';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { Toast } from '../../../shared/ui/toast';
+import { keepOfflineRx, offlineRx } from '../../../data/clinical/offline-rx';
 import { PatientStore } from '../data/patient-store';
 
 /** PAT-30…33: prescriptions, reports and payment receipts in one place. */
@@ -49,13 +51,23 @@ import { PatientStore } from '../data/patient-store';
       >
         <mat-tab label="Prescriptions">
           <div class="tab">
+            @if (saved(); as s) {
+              <div class="offline" role="status">
+                <p class="m-0">
+                  You seem to be offline. Your newest prescription is saved on this device.
+                </p>
+                <a matButton="filled" [routerLink]="['/patient/records/rx', s.id]">
+                  Open it ({{ s.doctorName }}, {{ day(s.date) }})
+                </a>
+              </div>
+            }
             @if (rx.isLoading() && !rx.hasValue()) {
               <app-skeleton label="Loading prescriptions" [rows]="3" />
             } @else if (rx.error()) {
               <app-empty-state framed tone="error" title="Prescriptions could not be loaded">
                 <button matButton="outlined" type="button" (click)="rx.reload()">Retry</button>
               </app-empty-state>
-            } @else if (!rxRows().length) {
+            } @else if (!rxRows().length && online()) {
               <app-empty-state
                 framed
                 title="No prescriptions yet"
@@ -73,7 +85,7 @@ import { PatientStore } from '../data/patient-store';
                         class="flex-none text-olive"
                       ></svg>
                       <span class="grid min-w-0 flex-1">
-                        <span class="font-semibold">{{ x.doctorName }}</span>
+                        <span class="font-semibold">{{ x.doctorName }}{{ store.forLabel(x) }}</span>
                         <span class="text-sm text-ink-soft">
                           {{ day(x.date) }} · {{ x.locationName }} ·
                           {{ x.content.medicines.length }}
@@ -205,6 +217,14 @@ import { PatientStore } from '../data/patient-store';
       gap: 1rem;
       padding-top: 1rem;
     }
+    .offline {
+      display: grid;
+      gap: 0.75rem;
+      justify-items: start;
+      padding: 1rem 1.25rem;
+      border-radius: var(--app-radius-md);
+      background: color-mix(in srgb, var(--app-gold) 12%, #fff);
+    }
     .rows {
       display: grid;
       margin: 0;
@@ -246,7 +266,7 @@ import { PatientStore } from '../data/patient-store';
   `,
 })
 export class PatientRecordsPage {
-  private readonly store = inject(PatientStore);
+  protected readonly store = inject(PatientStore);
   private readonly toast = inject(Toast);
   protected readonly day = dayLabel;
   protected readonly slot = slotLabel;
@@ -261,8 +281,21 @@ export class PatientRecordsPage {
 
   protected readonly rx = resource({
     params: () => this.store.uid() || undefined,
-    loader: () => this.store.prescriptions(),
+    loader: async () => {
+      const rows = await this.store.prescriptions();
+      // Newest first: keep the newest current one for offline use (PWA).
+      keepOfflineRx(
+        this.store.uid(),
+        rows.find((r) => !r.supersededBy),
+      );
+      return rows;
+    },
   });
+  protected readonly online = injectOnline();
+  /** Offline (or the list failed): the copy kept on this device, if any. */
+  protected readonly saved = computed(() =>
+    !this.online() || this.rx.error() ? offlineRx(this.store.uid()) : null,
+  );
   protected readonly rxRows = computed<Prescription[]>(() => valueOf(this.rx) ?? []);
 
   protected readonly reports = resource({

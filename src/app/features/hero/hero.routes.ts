@@ -59,6 +59,10 @@ export const HERO_ROUTES: Routes = [
           import('./testimonials/testimonials.page').then((m) => m.TestimonialsPage),
       },
       {
+        path: 'prakriti',
+        loadComponent: () => import('./prakriti/prakriti.page').then((m) => m.PrakritiPage),
+      },
+      {
         path: 'blog',
         loadComponent: () => import('./blog/blog-list.page').then((m) => m.BlogListPage),
       },

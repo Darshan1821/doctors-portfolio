@@ -53,11 +53,13 @@ import { StatusChip } from '../../../shared/ui/status-chip';
 import { TimeSlotPicker } from '../../../shared/ui/time-slot-picker';
 import { Toast } from '../../../shared/ui/toast';
 import { PatientStore } from '../data/patient-store';
+import { FeedbackPanel } from '../ui/feedback-panel';
 
 /** PAT-13, PAT-15 to PAT-18: one appointment, its payment, changes and history. */
 @Component({
   selector: 'app-patient-appointment',
   imports: [
+    FeedbackPanel,
     PortalPage,
     FormsModule,
     MatButtonModule,
@@ -97,6 +99,9 @@ import { PatientStore } from '../data/patient-store';
             </div>
             <app-status-chip [status]="a.status" />
           </div>
+          @if (queueNote(a); as q) {
+            <p class="m-0 note live" role="status">{{ q }}</p>
+          }
           @if (step(a); as s) {
             <p class="m-0 note" role="status">{{ s }}</p>
           }
@@ -249,6 +254,8 @@ import { PatientStore } from '../data/patient-store';
           </section>
         }
 
+        <app-feedback-panel [appointment]="a" />
+
         @if (a.payment.mode === 'upi' && a.payment.verifiedAt) {
           <a
             matButton
@@ -377,6 +384,10 @@ import { PatientStore } from '../data/patient-store';
       border-radius: var(--app-radius-lg);
       background: #fff;
       min-width: 0;
+    }
+    .note.live {
+      background: color-mix(in srgb, var(--app-gold) 18%, #fff);
+      font-weight: 600;
     }
     .note {
       padding: 0.75rem 1rem;
@@ -541,6 +552,16 @@ export class PatientAppointmentPage {
       this.a()?.status ?? '',
     ),
   );
+  /** Today's queue (DOC-16): called in, or the doctor's running-late notice. */
+  protected queueNote(a: Appointment): string | null {
+    if (a.date !== this.today) return null;
+    if (a.status === 'CHECKED_IN' && a.calledAt) return `${a.doctorName} will see you now.`;
+    if (!['CONFIRMED', 'CHECKED_IN', 'RESCHEDULE_REQUESTED'].includes(a.status)) return null;
+    const late = a.runningLate;
+    if (!late) return null;
+    return `${a.doctorName} is running about ${late.minutes} minutes late today. Sorry for the wait.`;
+  }
+
   protected inTime(a: Appointment): boolean {
     return beforeCutoff(a, this.cutoff(), this.now());
   }

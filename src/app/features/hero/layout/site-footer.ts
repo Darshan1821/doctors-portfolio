@@ -33,6 +33,7 @@ import { heroNav } from './nav-items';
           @if (testimonials.value()?.length) {
             <li><a routerLink="/testimonials">Testimonials</a></li>
           }
+          <li><a routerLink="/prakriti">Prakriti quiz</a></li>
         </ul>
       </nav>
 

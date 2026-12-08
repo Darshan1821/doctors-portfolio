@@ -7,7 +7,7 @@ import { breadcrumbLd } from '../data/structured-data';
 import { orderTestimonials, ratingSummary } from '../data/testimonials';
 import { Crumb, PageHeader } from '../ui/page-header';
 import { PageCta } from '../ui/page-cta';
-import { StarRating } from '../ui/star-rating';
+import { StarRating } from '../../../shared/ui/star-rating';
 import { TestimonialCard } from '../ui/testimonial-card';
 
 /**

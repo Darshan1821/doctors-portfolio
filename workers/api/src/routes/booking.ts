@@ -1,5 +1,6 @@
 import {
   CONSULT_TYPES,
+  LATE_MINUTES,
   UTR_RE,
   type AppointmentStatus,
   type ConsultType,
@@ -38,7 +39,9 @@ import {
   type LockDoc,
   type StoredAppointment,
 } from '../booking/engine';
+import { viewerUid } from '../../../../src/app/data/clinical/types';
 import { Firestore, type FsDoc, type FsWrite } from '../firestore/client';
+import { notify } from '../notify';
 import { SERVER_TIME } from '../firestore/values';
 import { badRequest, forbidden, json, readJson } from '../http';
 import type { Handler, RouteContext } from '../router';
@@ -91,6 +94,9 @@ export const hold: Handler = async (c) => {
   const doctorId = v.id('doctorId', 'Doctor')!;
   const location = v.id('location', 'Location')!;
   const note = v.text('note', 'Reason for visit', 0, 300, { optional: true }) ?? null;
+  const forId = v.id('patientId', 'Patient', { optional: true });
+  const duration = v.text('duration', 'How long', 0, 100, { optional: true }) || null;
+  const prior = v.text('priorTreatment', 'Treatment so far', 0, 500, { optional: true }) || null;
   v.check();
   const { date, start } = slotBody(body);
   const type = (body['type'] ?? 'new') as ConsultType;
@@ -99,9 +105,19 @@ export const hold: Handler = async (c) => {
 
   const db = new Firestore(c.env);
   const t = now();
-  const patient = await db.get<PatientDoc>(`patients/${caller.uid}`);
-  if (!patient?.data.name || !patient.data.phone)
+  const self = await db.get<PatientDoc>(`patients/${caller.uid}`);
+  if (!self?.data.name || !self.data.phone)
     throw conflict('Complete your profile before booking.', 'profile_required');
+  // PAT-2: booking for a family member the caller added (their record, the caller's account).
+  let patientId = caller.uid;
+  let patient = self;
+  if (forId && forId !== caller.uid) {
+    const member = await db.get<PatientDoc>(`patients/${forId}`);
+    if (!member || member.data.ownerUid !== caller.uid || member.data.accountUid)
+      throw forbidden('You can book only for yourself or family members you added.');
+    patientId = forId;
+    patient = member;
+  }
 
   const doctor = await loadDoctor(db, doctorId);
   if (doctor.data.uid === caller.uid)
@@ -159,10 +175,10 @@ export const hold: Handler = async (c) => {
     doctorId,
     doctorUid: doctor.data.uid!,
     doctorName: doctorName(doctor.data),
-    patientId: caller.uid,
+    patientId,
     patientAccountUid: caller.uid,
-    patientName: patient.data.name,
-    patientPhone: patient.data.phone,
+    patientName: patient.data.name ?? self.data.name,
+    patientPhone: patient.data.phone || self.data.phone,
     patientEmail: caller.email,
     location,
     locationName: place,
@@ -173,6 +189,7 @@ export const hold: Handler = async (c) => {
     endAt: istInstant(date, slot.end),
     type,
     note,
+    intake: duration || prior ? { duration, priorTreatment: prior } : null,
     status,
     lockId: lockId(doctorId, location, date, start),
     holdExpiresAt,
@@ -674,12 +691,107 @@ export const setVisitStatus: Handler = async (c) => {
     {
       op: 'update',
       path: doc.path,
-      data: { status: to, reschedule: null, updatedAt: SERVER_TIME },
+      data: {
+        status: to,
+        reschedule: null,
+        ...(to === 'CHECKED_IN' ? { checkedInAt: SERVER_TIME } : {}),
+        updatedAt: SERVER_TIME,
+      },
       ifUpdateTime: doc.updateTime,
     },
     eventWrite(doc.id, 'doctor', a.status, to),
   ]);
   return json({ id: doc.id, status: to });
+};
+
+/**
+ * `POST /booking/:id/call` (DOC-16): the doctor calls the patient in. Checks them
+ * in if the desk had not, and tells the patient (in-app and push, no email).
+ */
+export const callIn: Handler = async (c) => {
+  const { db, doc, a } = await asDoctor(c);
+  requireStatus(doc, ['CONFIRMED', 'CHECKED_IN', 'RESCHEDULE_REQUESTED']);
+  if (a.date !== todayIst(now())) throw conflict('Patients can be called in on the day only.');
+  await commitOrConflict(db, [
+    ...(await releaseLock(db, a.reschedule?.lockId, doc.id)),
+    {
+      op: 'update',
+      path: doc.path,
+      data: {
+        status: 'CHECKED_IN',
+        reschedule: null,
+        ...(a.checkedInAt ? {} : { checkedInAt: SERVER_TIME }),
+        calledAt: SERVER_TIME,
+        updatedAt: SERVER_TIME,
+      },
+      ifUpdateTime: doc.updateTime,
+    },
+    eventWrite(doc.id, 'doctor', a.status, 'CHECKED_IN', 'Called in'),
+  ]);
+  if (a.patientAccountUid)
+    c.ctx.waitUntil(
+      notify(c.env, {
+        uid: a.patientAccountUid,
+        type: 'queue.called',
+        title: `${a.doctorName} will see you now`,
+        body: `Please come in. ${a.locationName}`,
+        link: `/patient/appointments/${doc.id}`,
+      }),
+    );
+  return json({ id: doc.id, status: 'CHECKED_IN' });
+};
+
+/**
+ * `POST /booking/running-late` (DOC-16): tells everyone still waiting today at one
+ * place that the doctor is running late. Each visit keeps the latest notice so the
+ * patient's page shows it too.
+ */
+export const runningLate: Handler = async (c) => {
+  const caller = await requireCaller(c.request, c.env, 'doctor');
+  const body = await readJson(c.request);
+  const v = new Validator(body);
+  const location = v.id('location', 'Place')!;
+  v.check();
+  const minutes = body['minutes'];
+  if (!LATE_MINUTES.includes(minutes as (typeof LATE_MINUTES)[number]))
+    throw badRequest('Choose how late you are running.');
+  const db = new Firestore(c.env);
+  const today = todayIst(now());
+  const rows = await db.query<StoredAppointment>('appointments', {
+    where: [
+      ['doctorUid', 'EQUAL', caller.uid],
+      ['date', 'EQUAL', today],
+    ],
+    limit: 300,
+  });
+  const cutoff = now().getTime() - 3 * 3_600_000;
+  const waiting = rows.filter(
+    (r) =>
+      r.data.location === location &&
+      ['CONFIRMED', 'CHECKED_IN', 'RESCHEDULE_REQUESTED'].includes(r.data.status) &&
+      !r.data.calledAt &&
+      new Date(r.data.startAt).getTime() > cutoff,
+  );
+  if (!waiting.length) return json({ notified: 0 });
+  const at = now();
+  for (const r of waiting) {
+    await db
+      .commit([
+        {
+          op: 'update',
+          path: r.path,
+          data: { runningLate: { minutes, at }, updatedAt: SERVER_TIME },
+          ifUpdateTime: r.updateTime,
+        },
+      ])
+      .catch((err) => console.error(`running-late: ${r.id} not updated`, err));
+    tellPatient(c.env, c.ctx, r.data, r.id, {
+      type: 'queue.late',
+      title: `${r.data.doctorName} is running about ${minutes} min late`,
+      body: `Your ${r.data.start} appointment at ${r.data.locationName} may start later. Sorry for the wait.`,
+    });
+  }
+  return json({ notified: waiting.length });
 };
 
 /** `POST /booking/:id/refund` (DOC-15): the doctor records the refund they sent. */
@@ -777,7 +889,7 @@ export const walkIn: Handler = async (c) => {
     doctorUid: caller.uid,
     doctorName: doctorName(doctor.data),
     patientId,
-    patientAccountUid: patient.accountUid ?? null,
+    patientAccountUid: viewerUid(patient),
     patientName: patient.name ?? 'Patient',
     patientPhone: patient.phone ?? null,
     patientEmail: patient.email ?? null,

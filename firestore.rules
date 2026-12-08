@@ -188,10 +188,10 @@ service cloud.firestore {
                     && incoming().status is bool
                     && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
       allow update, delete: if isAdmin();
-      // v3 feedback (written by the Worker): the patient and the doctor see it; the doctor may reply.
+      // v3 feedback `feedback/{appointmentId}` (PAT-36, DOC-31): the patient and the doctor
+      // see it. Every write (submit, reply, publish, consent) goes through the Worker,
+      // which also notifies the other side and keeps `testimonials` in step.
       allow read: if signedIn() && (resource.data.patientAccountUid == me() || resource.data.doctorUid == me());
-      allow update: if isDoctor() && resource.data.doctorUid == me()
-                    && onlyChanges(['doctorReply', 'repliedAt']);
     }
 
     // =========================================================================
@@ -308,6 +308,10 @@ service cloud.firestore {
     }
 
     // ---------- admin-only views (Worker writes) ----------
+    // DPDP requests (PAT-7): written by the Worker, handled by an admin.
+    match /privacyRequests/{uid} {
+      allow read: if isAdmin() || (signedIn() && uid == me());
+    }
     match /appFeedback/{id} {
       allow read: if isAdmin();
       allow update: if isAdmin() && onlyChanges(['status', 'updatedAt']);

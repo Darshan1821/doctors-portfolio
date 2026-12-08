@@ -6,7 +6,7 @@ import { RevealDirective } from '../../../../shared/motion/reveal.directive';
 import { SectionHeading } from '../../../../shared/ui/section-heading';
 import { HeroData } from '../../data/hero-data';
 import { orderTestimonials, ratingSummary } from '../../data/testimonials';
-import { StarRating } from '../../ui/star-rating';
+import { StarRating } from '../../../../shared/ui/star-rating';
 import { TestimonialCard } from '../../ui/testimonial-card';
 
 const FEATURED = 3;

@@ -1,4 +1,5 @@
 import { PLATFORM_ID, Service, computed, inject, signal } from '@angular/core';
+import { clearOfflineRx } from '../../data/clinical/offline-rx';
 import { isPlatformBrowser } from '@angular/common';
 import {
   Auth,
@@ -90,6 +91,7 @@ export class AuthStore {
 
   async signOut(): Promise<void> {
     if (this.auth) await signOut(this.auth);
+    clearOfflineRx();
   }
 
   private async applyUser(user: User | null): Promise<void> {
@@ -98,10 +100,11 @@ export class AuthStore {
       this._claims.set({});
       return;
     }
-    const token = await getIdTokenResult(user);
+    // Offline with an expired token this throws: keep the patient role, not a stuck guard.
+    const token = await getIdTokenResult(user).catch(() => null);
     this._claims.set({
-      admin: token.claims['admin'] === true,
-      doctor: token.claims['doctor'] === true,
+      admin: token?.claims['admin'] === true,
+      doctor: token?.claims['doctor'] === true,
     });
     this._user.set({
       uid: user.uid,

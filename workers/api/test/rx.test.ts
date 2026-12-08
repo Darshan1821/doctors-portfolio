@@ -93,6 +93,14 @@ const finalize = (id: string, uid = 'doc1') =>
   call('POST', `/rx/${id}/finalize`, uid, { doctor: true });
 
 describe('POST /rx/:id/finalize', () => {
+  it("a family member's prescription is visible to the account holder who added them", async () => {
+    seed('patients/kid', { name: 'Aarav Shah', accountUid: null, ownerUid: 'pat1' });
+    seed('careLinks/doc1_kid', { doctorUid: 'doc1', patientId: 'kid' });
+    seed('prescriptions/rk', draft({ patientId: 'kid' }));
+    expect((await finalize('rk')).status).toBe(200);
+    expect(rx('rk')).toMatchObject({ patientAccountUid: 'pat1', patientName: 'Aarav Shah' });
+  });
+
   it('freezes the draft with patient fields from the record, a letterhead and a code', async () => {
     const res = await finalize('r1');
     expect(res.status).toBe(200);

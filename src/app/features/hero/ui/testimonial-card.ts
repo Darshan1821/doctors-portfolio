@@ -2,7 +2,7 @@ import { Component, computed, input, signal } from '@angular/core';
 import { LucideQuote } from '@lucide/angular';
 import { Testimonial } from '../../../data/models';
 import { isLong } from '../data/testimonials';
-import { StarRating } from './star-rating';
+import { StarRating } from '../../../shared/ui/star-rating';
 
 /**
  * One patient review. Long reviews are clamped to 5 lines with an accessible

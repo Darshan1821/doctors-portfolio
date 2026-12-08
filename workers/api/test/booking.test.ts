@@ -117,6 +117,30 @@ const events = (id: string) => fs.paths(`appointments/${id}/events/`).length;
 const advance = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
 
 describe('hold', () => {
+  it('books for a family member the caller added, with intake', async () => {
+    fs.seed(
+      'patients/kid1',
+      encodeFields({ name: 'Aarav p1', ownerUid: 'p1', accountUid: null, phone: '' }),
+    );
+    const res = await book('p1', '10:00', {
+      patientId: 'kid1',
+      note: 'Cough',
+      duration: '2 weeks',
+      priorTreatment: 'Honey and tulsi',
+    });
+    expect(res.status).toBe(201);
+    expect(appt(res.body['id'])).toMatchObject({
+      patientId: 'kid1',
+      patientAccountUid: 'p1',
+      patientName: 'Aarav p1',
+      patientPhone: '9876543210',
+      intake: { duration: '2 weeks', priorTreatment: 'Honey and tulsi' },
+    });
+    // Someone else's family member, or another account's own record: refused.
+    expect((await book('p2', '10:15', { patientId: 'kid1' })).status).toBe(403);
+    expect((await book('p2', '10:15', { patientId: 'p1' })).status).toBe(403);
+  });
+
   it('holds a UPI booking for the payment window and locks the slot', async () => {
     const res = await book();
     expect(res.status).toBe(201);
@@ -369,6 +393,62 @@ describe('walk-in', () => {
           { doctor: true },
         )
       ).status,
+    ).toBe(403);
+  });
+});
+
+describe("today's queue", () => {
+  const walkIn = async (start: string, name: string) =>
+    (
+      await asDoctor('/booking/walk-in', {
+        doctorId: 'd1',
+        location: 'c1',
+        date: DAY,
+        start,
+        name,
+        phone: '9898989898',
+        email: `${name.split(' ')[0].toLowerCase()}@example.com`,
+      })
+    ).body['id'] as string;
+
+  it('checks in, calls in, and tells only those still waiting that the doctor is late', async () => {
+    const a = await walkIn('10:00', 'Ramesh Shah');
+    const b = await walkIn('10:30', 'Sita Rao');
+    // Not on the day yet.
+    expect((await asDoctor(`/booking/${a}/call`)).status).toBe(409);
+
+    vi.setSystemTime(istInstant(DAY, '09:45'));
+    expect((await asDoctor(`/booking/${a}/status`, { status: 'CHECKED_IN' })).status).toBe(200);
+    expect(appt(a)['checkedInAt']).toBeTruthy();
+
+    let late = await asDoctor('/booking/running-late', { location: 'c1', minutes: 20 });
+    expect(late.body['notified']).toBe(2);
+    expect(appt(b)['runningLate']).toMatchObject({ minutes: 20 });
+
+    expect((await asDoctor(`/booking/${a}/call`)).status).toBe(200);
+    expect(appt(a)).toMatchObject({ status: 'CHECKED_IN' });
+    expect(appt(a)['calledAt']).toBeTruthy();
+
+    late = await asDoctor('/booking/running-late', { location: 'c1', minutes: 30 });
+    expect(late.body['notified']).toBe(1);
+    expect(appt(b)['runningLate']).toMatchObject({ minutes: 30 });
+    expect(appt(a)['runningLate']['minutes']).toBe(20);
+  });
+
+  it('refuses odd minutes, other places and other doctors', async () => {
+    const a = await walkIn('10:00', 'Ramesh Shah');
+    vi.setSystemTime(istInstant(DAY, '09:45'));
+    expect((await asDoctor('/booking/running-late', { location: 'c1', minutes: 7 })).status).toBe(
+      400,
+    );
+    expect(
+      (await asDoctor('/booking/running-late', { location: 'online', minutes: 10 })).body[
+        'notified'
+      ],
+    ).toBe(0);
+    expect((await post('doc2', `/booking/${a}/call`, {}, { doctor: true })).status).toBe(404);
+    expect(
+      (await post('p1', '/booking/running-late', { location: 'c1', minutes: 10 })).status,
     ).toBe(403);
   });
 });

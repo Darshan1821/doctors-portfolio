@@ -38,6 +38,8 @@ export interface PatientRecord {
   ownerUid?: string | null;
   healthProfile?: HealthProfile | null;
   prakriti?: string | null;
+  /** Self-assessed by the patient's quiz (PAT-5). */
+  prakritiQuiz?: { vata: number; pitta: number; kapha: number } | null;
 }
 
 /** `reports/{id}` (id = the private file's id; open it with `GET /files/{fileId}`). */
@@ -90,4 +92,15 @@ export function newestFirst<T extends { createdAt?: unknown }>(rows: T[]): T[] {
   const t = (v: unknown) =>
     v instanceof Date ? v.getTime() : ((v as { toMillis?: () => number })?.toMillis?.() ?? 0);
   return [...rows].sort((a, b) => t(b.createdAt) - t(a.createdAt));
+}
+
+/**
+ * The sign-in that sees a patient's records: their own account, or for a family
+ * member without one (PAT-2), the account holder who added them.
+ */
+export function viewerUid(p: {
+  accountUid?: string | null;
+  ownerUid?: string | null;
+}): string | null {
+  return p.accountUid || p.ownerUid || null;
 }

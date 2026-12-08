@@ -98,8 +98,10 @@ export interface Appointment {
   startAt: Date;
   endAt: Date;
   type: ConsultType;
-  /** The patient's reason for the visit (short). */
+  /** The patient's reason for the visit (short): the chief complaint (PAT-4). */
   note?: string | null;
+  /** Pre-consultation intake (PAT-4), optional. */
+  intake?: { duration: string | null; priorTreatment: string | null } | null;
   status: AppointmentStatus;
   lockId: string;
   holdExpiresAt?: Date | null;
@@ -112,6 +114,11 @@ export interface Appointment {
   cancelledBy?: 'patient' | 'doctor' | null;
   meetingLink?: string | null;
   source: 'online' | 'walk-in';
+  /** Today's queue (DOC-16): arrival, and when the doctor called the patient in. */
+  checkedInAt?: Date | null;
+  calledAt?: Date | null;
+  /** The doctor's latest "running late" notice for this visit. */
+  runningLate?: { minutes: number; at: Date } | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -124,6 +131,9 @@ export interface AppointmentEvent {
   to: AppointmentStatus;
   note?: string | null;
 }
+
+/** Choices for the doctor's "running late" notice, in minutes. */
+export const LATE_MINUTES = [10, 15, 20, 30, 45, 60, 90] as const;
 
 /** 12-digit UPI transaction reference (UTR / RRN). */
 export const UTR_RE = /^\d{12}$/;

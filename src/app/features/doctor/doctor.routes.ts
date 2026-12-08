@@ -3,9 +3,13 @@ import {
   LucideClock,
   LucideInbox,
   LucideLayoutDashboard,
+  LucideListOrdered,
   LucideMessageCircleQuestionMark,
   LucideNewspaper,
   LucidePill,
+  LucideChartColumn,
+  LucideReceiptIndianRupee,
+  LucideStar,
   LucideStethoscope,
   LucideUserRound,
   LucideUsers,
@@ -24,15 +28,19 @@ import { NavItem } from '../../shared/ui/area-shell';
 
 const nav: NavItem[] = [
   { label: 'Dashboard', path: '/doctor', icon: LucideLayoutDashboard },
+  { label: 'Today', path: '/doctor/today', icon: LucideListOrdered },
   { label: 'Calendar', path: '/doctor/calendar', icon: LucideCalendarDays },
   { label: 'Requests', path: '/doctor/requests', icon: LucideInbox },
   { label: 'Patients', path: '/doctor/patients', icon: LucideUsers },
   { label: 'Prescribing', path: '/doctor/prescribing', icon: LucidePill },
   { label: 'Questions', path: '/doctor/questions', icon: LucideMessageCircleQuestionMark },
+  { label: 'Feedback', path: '/doctor/feedback', icon: LucideStar },
   { label: 'FAQs & blog', path: '/doctor/content', icon: LucideNewspaper },
   { label: 'Profile', path: '/doctor/profile', icon: LucideUserRound },
   { label: 'Practice', path: '/doctor/practice', icon: LucideStethoscope },
   { label: 'Availability', path: '/doctor/availability', icon: LucideClock },
+  { label: 'Ledger', path: '/doctor/ledger', icon: LucideReceiptIndianRupee },
+  { label: 'Insights', path: '/doctor/insights', icon: LucideChartColumn },
   { label: 'Payments & booking', path: '/doctor/payments', icon: LucideWallet },
 ];
 

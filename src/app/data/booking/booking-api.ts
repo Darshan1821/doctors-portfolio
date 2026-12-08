@@ -33,6 +33,11 @@ export interface HoldRequest {
   type: ConsultType;
   note?: string;
   payAt?: 'clinic' | 'upi';
+  /** PAT-2: a family member's record id; omitted for the account holder. */
+  patientId?: string;
+  /** PAT-4 intake. */
+  duration?: string;
+  priorTreatment?: string;
 }
 
 export interface Checkout {
@@ -119,6 +124,18 @@ export class BookingApi {
   }
   setVisitStatus(id: string, status: 'CHECKED_IN' | 'COMPLETED' | 'NO_SHOW') {
     return this.post(id, 'status', { status });
+  }
+  /** DOC-16: the doctor calls the patient in (checks them in if needed). */
+  callIn(id: string) {
+    return this.post(id, 'call', {});
+  }
+  /** DOC-16: tell everyone still waiting today at `location`. */
+  runningLate(location: string, minutes: number) {
+    return this.api.post<{ notified: number }>(
+      '/booking/running-late',
+      { location, minutes },
+      { auth: true },
+    );
   }
   markRefunded(id: string, ref: string, note?: string) {
     return this.post(id, 'refund', { ref, note: note || undefined });

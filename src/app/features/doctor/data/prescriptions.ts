@@ -48,6 +48,25 @@ export class DoctorPrescriptions {
     return rows.sort((a, b) => b.date.localeCompare(a.date) || (b.version ?? 1) - (a.version ?? 1));
   }
 
+  /** This doctor's prescriptions dated on the given days (DOC-42); `date in` chunks of 30. */
+  async onDays(dates: string[]): Promise<Prescription[]> {
+    const uid = this.ws.uid();
+    if (!uid || !dates.length) return [];
+    const chunks: string[][] = [];
+    for (let i = 0; i < dates.length; i += 30) chunks.push(dates.slice(i, i + 30));
+    const rows = await Promise.all(
+      chunks.map((c) =>
+        this.data.list<Prescription>('prescriptions', {
+          where: [
+            ['doctorUid', '==', uid],
+            ['date', 'in', c],
+          ],
+        }),
+      ),
+    );
+    return rows.flat();
+  }
+
   /** New draft for a visit (or for the patient without one); returns its id. */
   async createDraft(
     patient: Pick<PatientRecord, 'id' | 'name' | 'accountUid'> &
@@ -88,9 +107,15 @@ export class DoctorPrescriptions {
       (x) => x.status === 'draft' && x.appointmentId === a.id,
     );
     if (open) return open.id;
+    // PAT-4: start from what the patient told us when booking.
+    const content = emptyContent();
+    const duration = a.intake?.duration?.trim();
+    if (a.note?.trim())
+      content.complaints = [{ complaint: a.note.trim(), ...(duration ? { duration } : {}) }];
     return this.createDraft(
       { id: a.patientId, name: a.patientName, accountUid: a.patientAccountUid },
       a,
+      content,
     );
   }
 

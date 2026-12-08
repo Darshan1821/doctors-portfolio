@@ -6,7 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideMapPin, LucideVideo } from '@lucide/angular';
 import { map } from 'rxjs';
 import { ApiError } from '../../../core/api/worker-api';
@@ -43,6 +43,7 @@ interface Place {
   selector: 'app-patient-book',
   imports: [
     PortalPage,
+    RouterLink,
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -156,6 +157,20 @@ interface Place {
           <section class="step" aria-labelledby="s-details">
             <h2 id="s-details" class="step-title"><span class="num">4</span>Details</h2>
             <div class="app-form-grid">
+              @if (family().length) {
+                <mat-form-field>
+                  <mat-label>Who is this appointment for?</mat-label>
+                  <mat-select [value]="forId()" (selectionChange)="forId.set($event.value)">
+                    <mat-option value="">Me ({{ myName() }})</mat-option>
+                    @for (p of family(); track p.id) {
+                      <mat-option [value]="p.id">{{ p.name }} ({{ p.relation }})</mat-option>
+                    }
+                  </mat-select>
+                  <mat-hint>
+                    <a routerLink="/patient/profile" fragment="family">Add a family member</a>
+                  </mat-hint>
+                </mat-form-field>
+              }
               <mat-form-field>
                 <mat-label>Consultation</mat-label>
                 <mat-select [(ngModel)]="type" name="type">
@@ -176,6 +191,30 @@ interface Place {
                 ></textarea>
                 <mat-hint align="end">{{ note.length }}/300</mat-hint>
               </mat-form-field>
+              @if (note.trim()) {
+                <div class="two">
+                  <mat-form-field>
+                    <mat-label>How long has this been going on?</mat-label>
+                    <input
+                      matInput
+                      name="duration"
+                      maxlength="100"
+                      [(ngModel)]="duration"
+                      placeholder="e.g. 3 months"
+                    />
+                  </mat-form-field>
+                  <mat-form-field>
+                    <mat-label>Treatment tried so far (optional)</mat-label>
+                    <input
+                      matInput
+                      name="prior"
+                      maxlength="500"
+                      [(ngModel)]="prior"
+                      placeholder="e.g. antacids, home remedies"
+                    />
+                  </mat-form-field>
+                </div>
+              }
             </div>
             @if (t.fee && t.upi && t.payAtClinic) {
               <div class="grid gap-2">
@@ -214,6 +253,15 @@ interface Place {
     </app-portal-page>
   `,
   styles: `
+    .two {
+      display: grid;
+      gap: 0 1rem;
+    }
+    @media (min-width: 600px) {
+      .two {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
     .step {
       display: grid;
       gap: 1rem;
@@ -325,6 +373,12 @@ export class PatientBookPage {
   protected readonly payAt = signal<'upi' | 'clinic'>('upi');
   protected type: ConsultType = 'new';
   protected note = '';
+  protected duration = '';
+  protected prior = '';
+  /** PAT-2: '' for the account holder, else a family member's record id (`?for=`). */
+  protected readonly forId = signal('');
+  protected readonly family = computed(() => valueOf(this.store.family) ?? []);
+  protected readonly myName = computed(() => valueOf(this.store.profile)?.name ?? 'you');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
@@ -411,6 +465,11 @@ export class PatientBookPage {
         if (loc) this.location.set(loc);
       } else if (list.length === 1) this.doctorId.set(list[0].id);
     });
+    // From a family member's "Book" button: /patient/book?for=<record id>
+    effect(() => {
+      const id = this.query()?.get('for');
+      if (id && this.family().some((p) => p.id === id)) this.forId.set(id);
+    });
     // One place only: pick it.
     effect(() => {
       const p = this.places();
@@ -460,6 +519,9 @@ export class PatientBookPage {
         start,
         type: this.type,
         note: this.note.trim() || undefined,
+        duration: (this.note.trim() && this.duration.trim()) || undefined,
+        priorTreatment: (this.note.trim() && this.prior.trim()) || undefined,
+        patientId: this.forId() || undefined,
         payAt: this.payAt(),
       });
       this.store.appointments.reload();

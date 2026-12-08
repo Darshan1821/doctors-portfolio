@@ -53,6 +53,14 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
             <dt>Reason</dt>
             <dd class="whitespace-pre-line">{{ a.note }}</dd>
           }
+          @if (a.intake?.duration) {
+            <dt>For how long</dt>
+            <dd>{{ a.intake!.duration }}</dd>
+          }
+          @if (a.intake?.priorTreatment) {
+            <dt>Tried so far</dt>
+            <dd class="whitespace-pre-line">{{ a.intake!.priorTreatment }}</dd>
+          }
           <dt>Payment</dt>
           <dd>
             {{ a.payment.amount ? '₹' + a.payment.amount : 'Free' }} ·

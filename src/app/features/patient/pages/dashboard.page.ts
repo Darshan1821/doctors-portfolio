@@ -10,6 +10,7 @@ import { PortalPage } from '../../../shared/ui/portal-page';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { PatientStore } from '../data/patient-store';
 import { AppointmentCard } from '../ui/appointment-card';
+import { ClaimsBanner } from '../ui/claims-banner';
 
 /** PAT-10: what needs doing, what is next, and booking again with recent doctors. */
 @Component({
@@ -21,6 +22,7 @@ import { AppointmentCard } from '../ui/appointment-card';
     EmptyState,
     Skeleton,
     AppointmentCard,
+    ClaimsBanner,
     LucideCalendarPlus,
     LucideUserRound,
   ],
@@ -43,6 +45,8 @@ import { AppointmentCard } from '../ui/appointment-card';
             </a>
           </section>
         }
+
+        <app-claims-banner />
 
         @if (todo().length) {
           <section class="grid gap-3" aria-labelledby="todo">

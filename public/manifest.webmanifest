@@ -1,0 +1,26 @@
+{
+  "name": "Dr. Shreya Patel Ayurveda",
+  "short_name": "Ayurveda",
+  "description": "Book appointments and keep your prescriptions and reports with you.",
+  "id": "/patient",
+  "start_url": "/patient",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f0e6",
+  "theme_color": "#6b7c5e",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Book an appointment", "url": "/patient/book" },
+    { "name": "My records", "url": "/patient/records" }
+  ]
+}

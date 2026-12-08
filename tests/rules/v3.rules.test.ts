@@ -11,6 +11,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -69,6 +71,11 @@ beforeEach(async () => {
       ['appFeedback/af1', { message: 'Nice', status: 'new' }],
       ['auditLog/l1', { action: 'x' }],
       ['files/f1', { key: 'report/p1/f1' }],
+      ['privacyRequests/pat1', { uid: 'pat1', type: 'deactivate', status: 'open' }],
+      [
+        'feedback/a1',
+        { appointmentId: 'a1', doctorUid: 'docA', patientAccountUid: 'pat1', rating: 5 },
+      ],
     ];
     for (const [path, data] of seed) await setDoc(doc(db, path), data);
   });
@@ -325,6 +332,46 @@ describe('accounts and onboarding', () => {
     await assertFails(setDoc(doc(as('x'), 'doctorApplications/other'), { status: 'pending' }));
     await assertSucceeds(getDoc(doc(admin(), 'doctorApplications/applicant')));
     await assertFails(getDoc(doc(pat1(), 'doctorApplications/applicant')));
+  });
+});
+
+describe('engagement', () => {
+  it('visit feedback: patient and doctor read their own; every write is the Worker’s', async () => {
+    await assertSucceeds(getDoc(doc(pat1(), 'feedback/a1')));
+    await assertSucceeds(getDoc(doc(docA(), 'feedback/a1')));
+    await assertFails(getDoc(doc(pat2(), 'feedback/a1')));
+    await assertFails(getDoc(doc(docB(), 'feedback/a1')));
+    await assertSucceeds(
+      getDocs(query(collection(docA(), 'feedback'), where('doctorUid', '==', 'docA'))),
+    );
+    await assertSucceeds(
+      getDocs(query(collection(pat1(), 'feedback'), where('patientAccountUid', '==', 'pat1'))),
+    );
+    await assertFails(updateDoc(doc(docA(), 'feedback/a1'), { doctorReply: 'Thanks' }));
+    await assertFails(updateDoc(doc(pat1(), 'feedback/a1'), { rating: 1 }));
+    await assertFails(
+      setDoc(doc(pat1(), 'feedback/a9'), { appointmentId: 'a9', patientAccountUid: 'pat1' }),
+    );
+  });
+
+  it('privacy requests: own and admin read; only the Worker writes', async () => {
+    await assertSucceeds(getDoc(doc(pat1(), 'privacyRequests/pat1')));
+    await assertSucceeds(getDoc(doc(admin(), 'privacyRequests/pat1')));
+    await assertFails(getDoc(doc(pat2(), 'privacyRequests/pat1')));
+    await assertFails(setDoc(doc(pat2(), 'privacyRequests/pat2'), { type: 'deactivate' }));
+  });
+
+  it('notifications: list own newest first', async () => {
+    const items = (db: ReturnType<typeof pat1>, uid: string) =>
+      getDocs(
+        query(
+          collection(db, `notifications/${uid}/items`),
+          orderBy('createdAt', 'desc'),
+          limit(10),
+        ),
+      );
+    await assertSucceeds(items(pat1(), 'pat1'));
+    await assertFails(items(pat2(), 'pat1'));
   });
 });
 

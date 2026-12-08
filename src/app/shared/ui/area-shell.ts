@@ -15,6 +15,7 @@ import {
 } from '@lucide/angular';
 import { map } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
+import { NotificationBell } from './notification-bell';
 
 export interface NavItem {
   label: string;
@@ -40,6 +41,7 @@ export interface NavItem {
     LucideChevronDown,
     LucideExternalLink,
     LucideDynamicIcon,
+    NotificationBell,
   ],
   template: `
     <a class="skip-link" href="#main">Skip to content</a>
@@ -97,6 +99,7 @@ export interface NavItem {
           }
           <span class="spacer"></span>
           @if (auth.user(); as user) {
+            <app-notification-bell />
             <button
               type="button"
               class="user"

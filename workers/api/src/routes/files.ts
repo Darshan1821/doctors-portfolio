@@ -1,3 +1,4 @@
+import { viewerUid } from '../../../../src/app/data/clinical/types';
 import { requireCaller, type Caller } from '../auth';
 import { Firestore, type FsWrite } from '../firestore/client';
 import { notify } from '../notify';
@@ -75,7 +76,7 @@ export const uploadFile: Handler = async (c) => {
     const title = (c.url.searchParams.get('title') ?? '').trim().slice(0, 100);
     report = {
       patientId,
-      patientAccountUid: access.patient['accountUid'] ?? null,
+      patientAccountUid: viewerUid(access.patient as Parameters<typeof viewerUid>[0]),
       appointmentId: appointmentId ?? null,
       title: title || null,
       uploadedBy: access.role,

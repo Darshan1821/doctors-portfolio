@@ -1,4 +1,4 @@
-import { ageSex } from '../../../../src/app/data/clinical/types';
+import { ageSex, viewerUid } from '../../../../src/app/data/clinical/types';
 import {
   VERIFY_CODE_RE,
   canFinalize,
@@ -86,7 +86,7 @@ export const finalize: Handler = async (c) => {
       version,
       verifyCode,
       layout,
-      patientAccountUid: (p['accountUid'] as string | null) ?? null,
+      patientAccountUid: viewerUid(p as Parameters<typeof viewerUid>[0]),
       patientName: (p['name'] as string) ?? rx.patientName,
       patientAgeSex: ageSex(p as Parameters<typeof ageSex>[0]),
       finalizedAt: SERVER_TIME,
@@ -96,7 +96,7 @@ export const finalize: Handler = async (c) => {
   });
   await commitOrConflict(db, writes);
 
-  const accountUid = p['accountUid'] as string | null;
+  const accountUid = viewerUid(p as Parameters<typeof viewerUid>[0]);
   if (accountUid)
     c.ctx.waitUntil(
       notify(c.env, {

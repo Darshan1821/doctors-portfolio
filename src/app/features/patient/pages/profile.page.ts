@@ -14,6 +14,9 @@ import { PortalPage } from '../../../shared/ui/portal-page';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { Toast } from '../../../shared/ui/toast';
 import { PatientStore } from '../data/patient-store';
+import { FamilySection } from '../ui/family-section';
+import { PrakritiCard } from '../ui/prakriti-card';
+import { PrivacyPanel } from '../ui/privacy-panel';
 
 interface Model {
   name: string;
@@ -32,6 +35,9 @@ interface Model {
 @Component({
   selector: 'app-patient-profile',
   imports: [
+    FamilySection,
+    PrakritiCard,
+    PrivacyPanel,
     PortalPage,
     FormField,
     MatButtonModule,
@@ -138,6 +144,11 @@ interface Model {
             </button>
           </div>
         </form>
+        @if (!isNew()) {
+          <app-prakriti-card [code]="prakriti()" />
+          <app-family-section />
+          <app-privacy-panel />
+        }
       }
     </app-portal-page>
   `,
@@ -182,10 +193,14 @@ export class PatientProfilePage {
   private readonly auth = inject(AuthStore);
   private readonly toast = inject(Toast);
   private readonly router = inject(Router);
-  private readonly next = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.get('next'))),
-    { initialValue: null },
-  );
+  private readonly params = inject(ActivatedRoute).queryParamMap;
+  private readonly next = toSignal(this.params.pipe(map((p) => p.get('next'))), {
+    initialValue: null,
+  });
+  /** From the public Prakriti quiz (PAT-5). */
+  protected readonly prakriti = toSignal(this.params.pipe(map((p) => p.get('prakriti'))), {
+    initialValue: null,
+  });
 
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly isNew = computed(
@@ -266,7 +281,10 @@ export class PatientProfilePage {
         });
         this.toast.ok('Details saved.');
         const next = this.next();
-        if (first || next)
+        // Came from the quiz with no profile yet: stay to save the result.
+        if (first && this.prakriti())
+          await this.router.navigate([], { queryParams: { prakriti: this.prakriti() } });
+        else if (first || next)
           await this.router.navigateByUrl(next?.startsWith('/patient') ? next : '/patient');
       } catch {
         this.error.set('Your details could not be saved. Please try again.');

@@ -19,6 +19,7 @@ import { Appointment, CONSULT_TYPES } from '../../../data/booking/types';
 import {
   ClinicalNote,
   MAX_REPORT_BYTES,
+  PatientRecord,
   REPORT_TYPES,
   Report,
   ageSex,
@@ -427,7 +428,7 @@ export class DoctorPatientChartPage {
       { label: 'Conditions', value: h?.conditions },
       { label: 'Current medicines', value: h?.medicines },
       { label: 'Lifestyle', value: h?.lifestyle },
-      { label: 'Prakriti', value: this.p()?.prakriti },
+      { label: 'Prakriti', value: prakritiFact(this.p()) },
     ];
     return rows.filter((r): r is { label: string; value: string } => !!r.value?.trim());
   });
@@ -612,4 +613,10 @@ export class DoctorPatientChartPage {
       this.savingNote.set(false);
     }
   }
+}
+
+function prakritiFact(p: PatientRecord | null | undefined): string | null | undefined {
+  const q = p?.prakritiQuiz;
+  if (!p?.prakriti || !q) return p?.prakriti;
+  return `${p.prakriti} (patient's quiz: V ${q.vata}%, P ${q.pitta}%, K ${q.kapha}%)`;
 }
