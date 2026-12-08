@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { FirestoreError } from './firestore/client';
 
 /** An error whose message is safe to show to the caller. */
 export class HttpError extends Error {
@@ -36,6 +37,19 @@ export function errorResponse(err: unknown): Response {
     return json(
       { error: { code: err.code, message: err.message, details: err.details } },
       err.status,
+    );
+  }
+  if (err instanceof FirestoreError && err.quotaExceeded) {
+    console.error('Firestore quota exceeded', err.message);
+    return json(
+      {
+        error: {
+          code: 'busy',
+          message: 'The clinic system is busy right now. Please try again in a few hours.',
+        },
+      },
+      503,
+      { 'retry-after': '3600' },
     );
   }
   console.error('Unhandled error', err);

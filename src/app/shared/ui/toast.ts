@@ -23,6 +23,8 @@ export function errorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status > 0) return err.message;
   const code = (err as { code?: string } | null)?.code;
   if (code === 'permission-denied') return 'You do not have permission to do this.';
+  if (code === 'resource-exhausted')
+    return 'The clinic system is busy right now. Please try again in a few hours.';
   if (code === 'unavailable') return 'You appear to be offline. Please try again.';
   return fallback;
 }

@@ -47,6 +47,10 @@ export class FirestoreError extends Error {
   get notFound(): boolean {
     return this.status === 404 || this.grpcStatus === 'NOT_FOUND';
   }
+  /** The free daily quota is used up (resets at midnight Pacific, 13:30 IST). */
+  get quotaExceeded(): boolean {
+    return this.status === 429 || this.grpcStatus === 'RESOURCE_EXHAUSTED';
+  }
 }
 
 /**
@@ -175,14 +179,15 @@ export class Firestore {
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const payload = (await res.json().catch(() => ({}))) as {
-      error?: { status?: string; message?: string };
-    };
+    const payload = (await res.json().catch(() => ({}))) as unknown;
     if (!res.ok) {
+      // runQuery reports errors inside an array; other calls as a plain object.
+      type Err = { error?: { status?: string; message?: string } };
+      const e = (Array.isArray(payload) ? (payload[0] as Err) : (payload as Err))?.error;
       throw new FirestoreError(
         res.status,
-        payload.error?.status ?? '',
-        payload.error?.message ?? `Firestore ${res.status}`,
+        e?.status ?? '',
+        `Firestore ${res.status}${e?.message ? `: ${e.message}` : ''}`,
       );
     }
     return payload as T;
