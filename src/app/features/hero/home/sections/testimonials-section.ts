@@ -51,7 +51,7 @@ import { Backdrop } from '../../ui/backdrop';
             >
           </p>
         }
-        <ul class="row m-0 list-none p-0" aria-label="Featured patient reviews">
+        <ul class="row m-0 list-none p-0" aria-label="Featured patient reviews" tabindex="0">
           @for (t of featured(); track t.id; let i = $index) {
             <li appReveal [revealDelay]="i * 80"><app-testimonial-card [testimonial]="t" /></li>
           }
@@ -88,6 +88,10 @@ import { Backdrop } from '../../ui/backdrop';
     }
     .row > li {
       scroll-snap-align: start;
+    }
+    .row:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 4px;
     }
     @media (min-width: 768px) {
       .row {

@@ -94,6 +94,7 @@ interface Tile {
       grid-template-columns: auto 1fr;
       grid-template-areas: 'icon value' 'label label' 'hint hint';
       align-items: center;
+      align-content: start;
       gap: 0.25rem 0.75rem;
       height: 100%;
       padding: 1.25rem;
@@ -131,9 +132,11 @@ interface Tile {
     .value {
       grid-area: value;
       justify-self: end;
-      font-family: var(--app-font-display);
-      font-size: 2.25rem;
-      font-weight: 600;
+      /* Body face: the display serif's old-style 1 and 0 read as I and O. */
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
       color: var(--app-olive-dark);
     }
     .label {

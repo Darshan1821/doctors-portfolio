@@ -327,7 +327,9 @@ export interface NavItem {
       left: -999px;
       top: 0;
       z-index: 10;
-      padding: 0.5rem 1rem;
+      padding: 0.75rem 1rem;
+      min-height: 44px;
+      border-radius: var(--app-radius-md);
       background: var(--mat-sys-primary);
       color: var(--mat-sys-on-primary);
     }

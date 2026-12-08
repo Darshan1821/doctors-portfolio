@@ -23,7 +23,9 @@ Everything runs on free tiers (Firebase Spark + Cloudflare). See **[docs/PRD.md]
 | `npx ng test --watch=false` | Unit tests (Vitest) |
 | `npm run test:rules` | Firestore security-rules tests against the emulator |
 | `npm run lint` | ESLint, including architecture boundary rules |
-| `npm run build` | Production build; prerenders public pages from live Firestore |
+| `npm run e2e` | Browser tests (Playwright) against the emulators and a local Worker |
+| `npm run build` | Production build; prerenders public pages from **live** Firestore, then adds the sitemap and the per-page script CSP |
+| `npm run backup -- --key <service-account.json> [--yes]` | Firestore backup to local JSON files (see the runbook) |
 | `npm run set-admin -- --email <addr> --key <service-account.json>` | Grant the `admin` claim (key kept outside the repo) |
 
 ## Structure
@@ -34,11 +36,21 @@ src/app/
   shared/     UI building blocks
   features/   hero | patient | doctor | admin   (must not import each other)
 firestore.rules, firestore.indexes.json, tests/rules/
-scripts/      one-off admin scripts (run locally)
+e2e/          Playwright tests (run against the emulators)
+scripts/      build steps and admin scripts (run locally)
+workers/api/  Cloudflare Worker (the API)
+hosting/      the legacy admin site's redirect
 ```
 
 ## Deployment
-CI deploys **only to Firebase Hosting preview channels** (`next` for `main`, one per PR) until cutover.
-Firestore rules and indexes are deployed manually and only with sign-off, because the legacy apps share the same Firebase project.
+The site is on **Firebase Hosting** (Spark): `https://dr-shreya-patel.web.app` (target `main`).
+CI deploys PR previews and the `next` channel when the repo variable `FIREBASE_HOSTING_ENABLED`
+is `true`, and the live site when `FIREBASE_HOSTING_LIVE` is `true`. Security headers and the
+Content-Security-Policy are in `firebase.json`; `scripts/csp.mts` adds each page's script hashes.
 
-Required GitHub secret: `FIREBASE_SERVICE_ACCOUNT_DR_SHREYA_PATEL`.
+Firestore rules and indexes, and the legacy admin redirect (`hosting:legacy-admin`), are
+deployed by hand with sign-off. Steps, limits, key rotation and backups:
+**[docs/RUNBOOK.md](docs/RUNBOOK.md)**.
+
+Required GitHub secrets: `FIREBASE_SERVICE_ACCOUNT_DR_SHREYA_PATEL`, `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`.

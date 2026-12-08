@@ -62,6 +62,21 @@ import { PatientStore } from '../data/patient-store';
               </p>
             }
           }
+          @if (review.value(); as url) {
+            <div class="google">
+              <p class="m-0 text-sm">
+                Would you also share your experience on Google? It helps others find the clinic.
+              </p>
+              <a
+                matButton="outlined"
+                class="justify-self-start"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                >Review on Google</a
+              >
+            </div>
+          }
         } @else {
           <p class="m-0 text-ink-soft">
             How was your visit with {{ appointment().doctorName }}? Your doctor sees your feedback.
@@ -107,6 +122,12 @@ import { PatientStore } from '../data/patient-store';
       background: #fff;
       min-width: 0;
     }
+    .google {
+      display: grid;
+      gap: 0.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
     .reply {
       display: grid;
       gap: 0.25rem;
@@ -133,6 +154,15 @@ export class FeedbackPanel {
   protected readonly fb = resource({
     params: () => (this.appointment().status === 'COMPLETED' ? this.appointment().id : undefined),
     loader: ({ params }) => this.store.feedbackFor(params),
+  });
+
+  /**
+   * Offered to everyone who gave feedback, whatever the rating: asking only happy
+   * patients ("review gating") is against Google's review policy.
+   */
+  protected readonly review = resource({
+    params: () => (this.fb.value() ? this.appointment().location : undefined),
+    loader: ({ params }) => this.store.reviewLink(params),
   });
 
   protected rating = 0;

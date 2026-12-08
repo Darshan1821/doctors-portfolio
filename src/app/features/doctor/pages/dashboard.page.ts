@@ -182,9 +182,11 @@ interface Step {
       border-left: 4px solid var(--app-gold, #c8a24a);
     }
     .num {
-      font-family: var(--app-font-display);
-      font-size: 2.25rem;
-      font-weight: 600;
+      /* Body face: the display serif's old-style 1 and 0 read as I and O. */
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
       color: var(--app-olive-dark);
     }
     @media (prefers-reduced-motion: reduce) {

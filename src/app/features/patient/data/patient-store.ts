@@ -7,6 +7,7 @@ import { HealthProfile, Report, newestFirst } from '../../../data/clinical/types
 import { Appointment, AppointmentEvent } from '../../../data/booking/types';
 import { VisitFeedback } from '../../../data/engagement/feedback';
 import { FirestoreData } from '../../../data/firestore-data';
+import { Clinic, SiteSettings } from '../../../data/models/catalogue';
 import { valueOf } from '../../../shared/resource-value';
 
 /** `patients/{uid}`: the signed-in patient's own record (PAT-1). */
@@ -165,6 +166,21 @@ export class PatientStore {
       limit: 1,
     });
     return row;
+  }
+
+  /**
+   * Google review link for where the visit happened: the clinic's own, else the
+   * site-wide one (online visits). One or two cached public reads.
+   */
+  async reviewLink(location: string): Promise<string | null> {
+    if (location !== 'online') {
+      const clinic = await this.data
+        .cachedGet<Clinic>(`clinics/${location}`)
+        .catch(() => undefined);
+      if (clinic?.reviewUrl) return clinic.reviewUrl;
+    }
+    const site = await this.data.cachedGet<SiteSettings>('settings/site').catch(() => undefined);
+    return site?.reviewUrl || null;
   }
 
   giveFeedback(input: {

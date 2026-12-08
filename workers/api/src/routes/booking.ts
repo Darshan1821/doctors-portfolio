@@ -42,6 +42,7 @@ import {
 import { viewerUid } from '../../../../src/app/data/clinical/types';
 import { Firestore, type FsDoc, type FsWrite } from '../firestore/client';
 import { notify } from '../notify';
+import { cleanMeetingLink, createMeeting, dropMeeting } from '../booking/meeting';
 import { SERVER_TIME } from '../firestore/values';
 import { badRequest, forbidden, json, readJson } from '../http';
 import type { Handler, RouteContext } from '../router';
@@ -343,6 +344,7 @@ export const cancel: Handler = async (c) => {
     },
     eventWrite(doc.id, role, a.status, 'CANCELLED', reason),
   ]);
+  c.ctx.waitUntil(dropMeeting(c.env, a.meetingEventId));
   const what = `${when(a)} · ${a.locationName}`;
   if (role === 'patient')
     tellDoctor(
@@ -478,20 +480,33 @@ export const confirm: Handler = async (c) => {
       );
   }
   const payment = a.payment.mode === 'upi' ? { ...a.payment, verifiedAt: now() } : a.payment;
-  await commitOrConflict(db, [
-    {
-      op: 'update',
-      path: doc.path,
-      data: { status: 'CONFIRMED', payment, updatedAt: SERVER_TIME },
-      ifUpdateTime: doc.updateTime,
-    },
-    careLinkWrite(caller.uid, a, 'booking'),
-    eventWrite(doc.id, 'doctor', a.status, 'CONFIRMED'),
-  ]);
+  const meeting =
+    a.location === 'online' && !a.meetingLink ? await createMeeting(c.env, doc.id, a) : null;
+  try {
+    await commitOrConflict(db, [
+      {
+        op: 'update',
+        path: doc.path,
+        data: {
+          status: 'CONFIRMED',
+          payment,
+          ...(meeting ? { meetingLink: meeting.link, meetingEventId: meeting.eventId } : {}),
+          updatedAt: SERVER_TIME,
+        },
+        ifUpdateTime: doc.updateTime,
+      },
+      careLinkWrite(caller.uid, a, 'booking'),
+      eventWrite(doc.id, 'doctor', a.status, 'CONFIRMED'),
+    ]);
+  } catch (err) {
+    if (meeting) c.ctx.waitUntil(dropMeeting(c.env, meeting.eventId));
+    throw err;
+  }
+  const link = meeting?.link ?? a.meetingLink;
   tellPatient(c.env, c.ctx, a, doc.id, {
     type: 'booking.confirmed',
     title: `Confirmed with ${a.doctorName}`,
-    body: `${when(a)} · ${a.locationName}`,
+    body: `${when(a)} · ${a.locationName}${link ? `\nVideo link: ${link}` : ''}`,
   });
   return json({ id: doc.id, status: 'CONFIRMED' });
 };
@@ -823,6 +838,53 @@ export const markRefunded: Handler = async (c) => {
 };
 
 /**
+ * `POST /booking/:id/meeting` (DOC-18): the doctor sets the video link of an online
+ * consultation, `{ link }` to use their own (e.g. a personal Meet or Zoom room) or
+ * `{}` for a new generated one. The patient is told.
+ */
+export const setMeeting: Handler = async (c) => {
+  const { db, doc, a } = await asDoctor(c);
+  requireStatus(doc, ['CONFIRMED', 'RESCHEDULE_REQUESTED', 'CHECKED_IN']);
+  if (a.location !== 'online') throw badRequest('Only online consultations have a video link.');
+  const body = await readJson(c.request);
+  let meeting: { link: string; eventId: string | null };
+  if (body['link'] !== undefined && body['link'] !== null && body['link'] !== '') {
+    const link = cleanMeetingLink(body['link']);
+    if (!link)
+      throw badRequest('Paste the full meeting link, starting with https://', {
+        link: 'Paste the full meeting link, starting with https://',
+      });
+    meeting = { link, eventId: null };
+  } else {
+    meeting = await createMeeting(c.env, doc.id, a);
+  }
+  try {
+    await commitOrConflict(db, [
+      {
+        op: 'update',
+        path: doc.path,
+        data: {
+          meetingLink: meeting.link,
+          meetingEventId: meeting.eventId,
+          updatedAt: SERVER_TIME,
+        },
+        ifUpdateTime: doc.updateTime,
+      },
+    ]);
+  } catch (err) {
+    c.ctx.waitUntil(dropMeeting(c.env, meeting.eventId));
+    throw err;
+  }
+  if (a.meetingEventId !== meeting.eventId) c.ctx.waitUntil(dropMeeting(c.env, a.meetingEventId));
+  tellPatient(c.env, c.ctx, a, doc.id, {
+    type: 'booking.meeting',
+    title: `Video link for your consultation with ${a.doctorName}`,
+    body: `${when(a)}\nJoin: ${meeting.link}`,
+  });
+  return json({ id: doc.id, meetingLink: meeting.link });
+};
+
+/**
  * `POST /booking/walk-in` (DOC-17): a confirmed booking the doctor enters for a
  * phone or walk-in patient: a new patient record, or one they already treat.
  */
@@ -919,8 +981,14 @@ export const walkIn: Handler = async (c) => {
     reason: null,
     cancelledBy: null,
     meetingLink: null,
+    meetingEventId: null,
     source: 'walk-in',
   };
+  if (location === 'online') {
+    const meeting = await createMeeting(c.env, id, appointment);
+    appointment.meetingLink = meeting.link;
+    appointment.meetingEventId = meeting.eventId;
+  }
   writes.push(
     ...takeLock(
       existing,
@@ -945,12 +1013,17 @@ export const walkIn: Handler = async (c) => {
     careLinkWrite(caller.uid, appointment, 'walk-in'),
     eventWrite(id, 'doctor', null, 'CONFIRMED', 'Walk-in / phone booking'),
   );
-  await commitOrConflict(db, writes);
+  try {
+    await commitOrConflict(db, writes);
+  } catch (err) {
+    c.ctx.waitUntil(dropMeeting(c.env, appointment.meetingEventId));
+    throw err;
+  }
   if (appointment.patientAccountUid)
     tellPatient(c.env, c.ctx, appointment, id, {
       type: 'booking.confirmed',
       title: `Booked with ${appointment.doctorName}`,
-      body: `${when(appointment)} · ${appointment.locationName}`,
+      body: `${when(appointment)} · ${appointment.locationName}${appointment.meetingLink ? `\nVideo link: ${appointment.meetingLink}` : ''}`,
     });
   return json({ id, patientId, status: 'CONFIRMED' }, 201);
 };

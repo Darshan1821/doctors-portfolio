@@ -15,6 +15,8 @@ export interface Clinic {
   timings: ClinicTiming[];
   phone?: string;
   photoUrls?: string[];
+  /** Google Business Profile "write a review" link, offered after feedback on a visit here. */
+  reviewUrl?: string | null;
 }
 
 export interface ClinicTiming {
@@ -59,4 +61,6 @@ export interface SiteSettings {
   email?: string;
   socials?: { instagram?: string; facebook?: string; youtube?: string; linkedin?: string };
   announcement?: { text: string; active: boolean };
+  /** Google review link for online consultations (and clinics without their own). */
+  reviewUrl?: string;
 }

@@ -30,7 +30,7 @@ export interface Crumb {
                 @if (c.link && !last) {
                   <a
                     [routerLink]="c.link"
-                    class="inline-flex min-h-6 items-center text-ink-soft hover:text-olive-dark"
+                    class="-my-2.5 inline-flex min-h-11 items-center text-ink-soft hover:text-olive-dark"
                     >{{ c.label }}</a
                   >
                   <span aria-hidden="true">/</span>

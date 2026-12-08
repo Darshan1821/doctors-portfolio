@@ -28,6 +28,7 @@ interface SettingsModel {
   phone: string;
   whatsapp: string;
   email: string;
+  reviewUrl: string;
   instagram: string;
   facebook: string;
   youtube: string;
@@ -43,6 +44,7 @@ const toModel = (s?: SiteSettings): SettingsModel => ({
   phone: s?.phone ?? '',
   whatsapp: s?.whatsapp ?? '',
   email: s?.email ?? '',
+  reviewUrl: s?.reviewUrl ?? '',
   instagram: s?.socials?.instagram ?? '',
   facebook: s?.socials?.facebook ?? '',
   youtube: s?.socials?.youtube ?? '',
@@ -127,6 +129,15 @@ const URL_RE = /^$|^https:\/\/\S+$/;
               <mat-label>Public email (optional)</mat-label>
               <input matInput type="email" [formField]="f.email" />
               <mat-error>Enter a valid email address.</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Google review link (optional)</mat-label>
+              <input matInput type="url" inputmode="url" [formField]="f.reviewUrl" />
+              <mat-hint
+                >Shown after feedback on online consultations, and for clinics without their own
+                link.</mat-hint
+              >
+              <mat-error>Paste the full link, starting with https://</mat-error>
             </mat-form-field>
           </fieldset>
 
@@ -237,6 +248,8 @@ export class AdminSettingsPage {
     pattern(p.phone, /^$|^[+0-9 ()-]{7,20}$/);
     pattern(p.whatsapp, /^$|^\d{10,15}$/);
     email(p.email);
+    pattern(p.reviewUrl, URL_RE);
+    maxLength(p.reviewUrl, 500);
     for (const s of [p.instagram, p.facebook, p.youtube, p.linkedin]) pattern(s, URL_RE);
     maxLength(p.announcementText, 160);
     required(p.announcementText, { when: ({ valueOf }) => valueOf(p.announcementActive) });
@@ -275,6 +288,7 @@ export class AdminSettingsPage {
           phone: t(m.phone),
           whatsapp: t(m.whatsapp),
           email: t(m.email),
+          reviewUrl: t(m.reviewUrl),
           socials: {
             instagram: t(m.instagram),
             facebook: t(m.facebook),

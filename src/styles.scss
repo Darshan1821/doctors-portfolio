@@ -67,6 +67,11 @@ html {
     @include brand.high-contrast-overrides(light);
   }
 
+  // Toggle groups are 40px by default: 44px touch targets on phones and touch screens.
+  @media (max-width: 899.98px), (pointer: coarse) {
+    --mat-button-toggle-height: 44px;
+  }
+
   scroll-behavior: smooth;
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;

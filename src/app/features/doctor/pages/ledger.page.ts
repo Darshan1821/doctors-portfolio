@@ -88,7 +88,10 @@ const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
           <div class="tile main">
             <dt>Received</dt>
             <dd>{{ inr(t.net) }}</dd>
-            <span class="sub">after {{ inr(t.refunded) }} refunded · {{ t.visits }} {{ t.visits === 1 ? 'visit' : 'visits' }}</span>
+            <dd class="sub">
+              after {{ inr(t.refunded) }} refunded · {{ t.visits }}
+              {{ t.visits === 1 ? 'visit' : 'visits' }}
+            </dd>
           </div>
           <div class="tile">
             <dt>UPI checked</dt>
@@ -98,21 +101,25 @@ const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
             <dt>At the clinic</dt>
             <dd>{{ inr(t.clinicCollected) }}</dd>
             @if (t.clinicDue) {
-              <span class="sub">{{ inr(t.clinicDue) }} still to collect</span>
+              <dd class="sub">{{ inr(t.clinicDue) }} still to collect</dd>
             }
           </div>
           <div class="tile" [class.attn]="t.upiToVerify">
             <dt>UPI to check</dt>
             <dd>{{ inr(t.upiToVerify) }}</dd>
             @if (t.upiToVerify) {
-              <a routerLink="/doctor/requests" class="sub link">Check in Requests</a>
+              <dd class="sub">
+                <a routerLink="/doctor/requests" class="link">Check in Requests</a>
+              </dd>
             }
           </div>
           <div class="tile" [class.attn]="t.refundsDue">
             <dt>Refunds owed</dt>
             <dd>{{ inr(t.refundsDue) }}</dd>
             @if (t.refundsDue) {
-              <a routerLink="/doctor/requests" class="sub link">Record in Requests</a>
+              <dd class="sub">
+                <a routerLink="/doctor/requests" class="link">Record in Requests</a>
+              </dd>
             }
           </div>
         </dl>
@@ -208,6 +215,8 @@ const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
     }
     .tile dd {
       margin: 0;
+    }
+    .tile dd:not(.sub) {
       font-size: 1.5rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
@@ -224,6 +233,10 @@ const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
       color: var(--app-ink-soft);
     }
     .link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-block: -0.625rem;
       color: var(--app-olive-dark);
       font-weight: 600;
     }

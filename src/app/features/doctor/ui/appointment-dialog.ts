@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { LucideImage, LucideMessageCircle, LucidePhone } from '@lucide/angular';
+import { LucideImage, LucideMessageCircle, LucidePhone, LucideVideo } from '@lucide/angular';
 import { ApiError, WorkerApi } from '../../../core/api/worker-api';
 import { BookingApi } from '../../../data/booking/booking-api';
 import { slotLabel, to12h } from '../../../data/booking/booking-ui';
@@ -18,7 +18,7 @@ import { StatusChip } from '../../../shared/ui/status-chip';
 import { Toast } from '../../../shared/ui/toast';
 import { DoctorPrescriptions } from '../data/prescriptions';
 
-type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
+type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund' | 'meeting';
 
 /** DOC-12 to DOC-16: one appointment with the actions its status allows. Closes with `true` on change. */
 @Component({
@@ -34,6 +34,7 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
     LucidePhone,
     LucideMessageCircle,
     LucideImage,
+    LucideVideo,
   ],
   template: `
     <h2 mat-dialog-title class="flex items-center justify-between gap-3">
@@ -47,6 +48,14 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
           <dd>{{ slot(a) }}</dd>
           <dt>Where</dt>
           <dd>{{ a.locationName }}</dd>
+          @if (a.location === 'online' && a.meetingLink) {
+            <dt>Video</dt>
+            <dd>
+              <a class="link" [href]="a.meetingLink" target="_blank" rel="noopener">{{
+                a.meetingLink
+              }}</a>
+            </dd>
+          }
           <dt>Type</dt>
           <dd>{{ types[a.type] }}{{ a.source === 'walk-in' ? ' · walk-in / phone' : '' }}</dd>
           @if (a.note) {
@@ -91,6 +100,16 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
               <svg lucideMessageCircle matButtonIcon [size]="16" aria-hidden="true"></svg>WhatsApp
             </a>
           }
+          @if (a.location === 'online' && a.meetingLink && canMeet()) {
+            <a matButton="outlined" [href]="a.meetingLink" target="_blank" rel="noopener">
+              <svg lucideVideo matButtonIcon [size]="16" aria-hidden="true"></svg>Join video
+            </a>
+          }
+          @if (canMeet()) {
+            <button matButton type="button" (click)="startMeeting()">
+              {{ a.meetingLink ? 'Change video link' : 'Add video link' }}
+            </button>
+          }
           @if (a.payment.screenshotFileId) {
             <button matButton="outlined" type="button" (click)="openProof()">
               <svg lucideImage matButtonIcon [size]="16" aria-hidden="true"></svg>Payment screenshot
@@ -128,6 +147,20 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
                 <input matInput maxlength="300" [(ngModel)]="reason" />
               </mat-form-field>
             </div>
+          }
+          @case ('meeting') {
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Your meeting link</mat-label>
+              <input
+                matInput
+                type="url"
+                inputmode="url"
+                maxlength="500"
+                placeholder="https://"
+                [(ngModel)]="meetingLink"
+              />
+              <mat-hint>Paste your own room (Meet, Zoom…), or leave empty for a new link.</mat-hint>
+            </mat-form-field>
           }
           @case ('move') {
             <div class="grid gap-2 sm:grid-cols-2">
@@ -259,6 +292,10 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    .link {
+      color: var(--app-olive-dark);
+      font-weight: 600;
+    }
     .mono {
       font-family: ui-monospace, monospace;
     }
@@ -288,7 +325,10 @@ export class DoctorAppointmentDialog {
   protected readonly wa = (p: string) =>
     whatsappUrl(
       p.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'),
-      `Namaste ${this.a.patientName},`,
+      `Namaste ${this.a.patientName},` +
+        (this.a.location === 'online' && this.a.meetingLink
+          ? ` here is the video link for your consultation: ${this.a.meetingLink}`
+          : ''),
     );
 
   /** Confirmed at some point, so the doctor has a care link to the patient's records. */
@@ -303,6 +343,7 @@ export class DoctorAppointmentDialog {
   protected readonly error = signal('');
   protected reason = '';
   protected refundRef = '';
+  protected meetingLink = '';
   protected moveDate = '';
   protected moveStart = '';
   private readonly moveDay = signal('');
@@ -359,7 +400,18 @@ export class DoctorAppointmentDialog {
       cancel: 'Cancel appointment',
       move: 'Move appointment',
       refund: 'Save refund',
+      meeting: this.meetingLink.trim() ? 'Save link' : 'Make a new link',
     }[this.mode()];
+  }
+
+  /** DOC-18: online visits that are still to happen. */
+  protected readonly canMeet = () =>
+    this.a.location === 'online' &&
+    ['CONFIRMED', 'RESCHEDULE_REQUESTED', 'CHECKED_IN'].includes(this.a.status);
+
+  protected startMeeting(): void {
+    this.meetingLink = '';
+    this.mode.set('meeting');
   }
 
   protected startMove(): void {
@@ -461,6 +513,15 @@ export class DoctorAppointmentDialog {
           () => this.api.markRefunded(this.a.id, this.refundRef.trim(), reason),
           'Refund recorded.',
         );
+      case 'meeting': {
+        const link = this.meetingLink.trim();
+        if (link && !/^https:\/\/\S+\.\S+$/.test(link))
+          return this.error.set('Paste the full meeting link, starting with https://');
+        return this.run(
+          () => this.api.setMeeting(this.a.id, link || undefined),
+          'Video link saved. The patient has been told.',
+        );
+      }
       case 'move':
         if (!this.moveDate || !/^\d{2}:\d{2}$/.test(this.moveStart))
           return this.error.set('Choose the new date and time.');

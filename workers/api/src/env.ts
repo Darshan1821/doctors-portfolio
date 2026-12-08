@@ -8,6 +8,8 @@ export interface Env {
   SITE_URL: string;
   EMAIL_DAILY_CAP?: string;
   GITHUB_REPO?: string;
+  /** `meet`: Google Meet links from the clinic calendar (needs scope calendar.events); anything else: Jitsi rooms. */
+  MEETING_PROVIDER?: string;
 
   /** Local development only: talk to the Firestore emulator and accept unsigned emulator ID tokens. */
   FIRESTORE_EMULATOR_HOST?: string;
@@ -18,7 +20,7 @@ export interface Env {
   GCP_SA_EMAIL?: string;
   GCP_SA_PRIVATE_KEY?: string;
   TURNSTILE_SECRET?: string;
-  /** OAuth client + refresh token of the clinic's own Google account (scopes: gmail.send, drive.file). */
+  /** OAuth client + refresh token of the clinic's own Google account (scopes: gmail.send, drive.file; calendar.events for Meet links). */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_REFRESH_TOKEN?: string;

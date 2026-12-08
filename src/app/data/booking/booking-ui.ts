@@ -31,10 +31,15 @@ const stamp = (d: Date) =>
 
 type CalendarAppointment = Pick<
   Appointment,
-  'id' | 'doctorName' | 'locationName' | 'startAt' | 'endAt' | 'location'
+  'id' | 'doctorName' | 'locationName' | 'startAt' | 'endAt' | 'location' | 'meetingLink'
 >;
 
 const title = (a: CalendarAppointment) => `Consultation with ${a.doctorName}`;
+/** Online visits: the video link is the place, so calendar apps show a Join link. */
+const place = (a: CalendarAppointment) => a.meetingLink || a.locationName;
+const details = (a: CalendarAppointment, siteUrl: string) =>
+  (a.meetingLink ? `Join the video consultation: ${a.meetingLink}\n` : '') +
+  `Booking details: ${siteUrl}/patient/appointments/${a.id}`;
 
 /** Google Calendar "add event" link (PAT-18). */
 export function googleCalendarUrl(a: CalendarAppointment, siteUrl: string): string {
@@ -42,8 +47,8 @@ export function googleCalendarUrl(a: CalendarAppointment, siteUrl: string): stri
     action: 'TEMPLATE',
     text: title(a),
     dates: `${stamp(a.startAt)}/${stamp(a.endAt)}`,
-    location: a.locationName,
-    details: `Booking details: ${siteUrl}/patient/appointments/${a.id}`,
+    location: place(a),
+    details: details(a, siteUrl),
     ctz: 'Asia/Kolkata',
   });
   return `https://calendar.google.com/calendar/render?${q}`;
@@ -62,8 +67,9 @@ export function icsFile(a: CalendarAppointment, siteUrl: string): Blob {
     `DTSTART:${stamp(a.startAt)}`,
     `DTEND:${stamp(a.endAt)}`,
     `SUMMARY:${esc(title(a))}`,
-    `LOCATION:${esc(a.locationName)}`,
-    `DESCRIPTION:${esc(`${siteUrl}/patient/appointments/${a.id}`)}`,
+    `LOCATION:${esc(place(a))}`,
+    `DESCRIPTION:${esc(details(a, siteUrl))}`,
+    ...(a.meetingLink ? [`URL:${a.meetingLink}`] : []),
     'BEGIN:VALARM',
     'TRIGGER:-PT2H',
     'ACTION:DISPLAY',

@@ -165,7 +165,7 @@ Priority: **P0** = MVP launch · **P1** = soon after · **P2** = later / nice to
 | DOC-15 | **Cancel** appointments with reason; mark refund *pending/refunded* + note (UPI ref of refund) | P0 |
 | DOC-16 | **Today's queue**: check-in, in consultation, completed, no-show; running late notice to remaining patients | P1 |
 | DOC-17 | **Walk-in / phone booking**: create appointment for an existing or new patient (no account needed; patient can claim records later by signing up with the same phone/email) | P0 |
-| DOC-18 | Online consult: add meeting link; it shows to the patient 15 min before the start | P1 |
+| DOC-18 | Online consult: a video link (free Jitsi room, or Google Meet, or the doctor's own) is made on confirmation and shown to the patient (Join button, calendar files) | P1 |
 | DOC-19 | Treatment courses: multi-session therapy packages (e.g. 7-day Virechana) booked as a series | P2 |
 
 **Patients and clinical**

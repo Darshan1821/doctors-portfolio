@@ -526,3 +526,81 @@ describe('reads', () => {
     expect((await get(`/booking/${id}/checkout`, 'p2')).status).toBe(404);
   });
 });
+
+describe('video link for online consultations (DOC-18)', () => {
+  async function onlineConfirmed() {
+    const id = (await book('p1', '18:00', { location: 'online' })).body['id'] as string;
+    await post('p1', `/booking/${id}/payment`, { utr: '555566667777' });
+    expect((await asDoctor(`/booking/${id}/confirm`)).status).toBe(200);
+    return id;
+  }
+  afterEach(() => {
+    env.MEETING_PROVIDER = undefined;
+  });
+
+  it('gives a confirmed online visit a Jitsi room; clinic visits get none', async () => {
+    const id = await onlineConfirmed();
+    expect(appt(id)['meetingLink']).toMatch(
+      /^https:\/\/meet\.jit\.si\/AyurvedaConsult-[a-z2-9]{16}$/,
+    );
+    expect(appt(id)['meetingEventId']).toBeNull();
+    const clinic = await confirmed('p2', '10:00');
+    expect(appt(clinic)['meetingLink']).toBeNull();
+  });
+
+  it('uses Google Meet when enabled and removes the event on cancellation', async () => {
+    env.MEETING_PROVIDER = 'meet';
+    calls = stubFetch([
+      ['firestore.test', fs.handle],
+      ['oauth2.googleapis.com', () => Response.json({ access_token: 't', expires_in: 3600 })],
+      [
+        'calendar/v3',
+        (call) =>
+          call.method === 'POST'
+            ? Response.json({ id: 'ev1', hangoutLink: 'https://meet.google.com/abc-defg-hij' })
+            : new Response(null, { status: 204 }),
+      ],
+    ]);
+    const id = await onlineConfirmed();
+    expect(appt(id)).toMatchObject({
+      meetingLink: 'https://meet.google.com/abc-defg-hij',
+      meetingEventId: 'ev1',
+    });
+    const created = calls.find((c) => c.url.includes('calendar/v3') && c.method === 'POST')!;
+    expect(created.url).toContain('conferenceDataVersion=1');
+    expect(JSON.stringify(created.body)).not.toContain('Patient p1');
+
+    await asDoctor(`/booking/${id}/cancel`, { reason: 'Doctor unwell' });
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.includes('/events/ev1'))).toBe(true);
+  });
+
+  it('falls back to Jitsi when Meet cannot be created', async () => {
+    env.MEETING_PROVIDER = 'meet';
+    stubFetch([
+      ['firestore.test', fs.handle],
+      ['oauth2.googleapis.com', () => Response.json({ error: 'invalid_scope' }, { status: 400 })],
+    ]);
+    const id = await onlineConfirmed();
+    expect(appt(id)['meetingLink']).toMatch(/^https:\/\/meet\.jit\.si\//);
+  });
+
+  it('lets the doctor paste their own link or get a new one', async () => {
+    const id = await onlineConfirmed();
+    const first = appt(id)['meetingLink'];
+    expect((await asDoctor(`/booking/${id}/meeting`, { link: 'javascript:alert(1)' })).status).toBe(
+      400,
+    );
+    expect((await asDoctor(`/booking/${id}/meeting`, { link: 'http://zoom.us/j/1' })).status).toBe(
+      400,
+    );
+    const own = await asDoctor(`/booking/${id}/meeting`, { link: ' https://zoom.us/j/123 ' });
+    expect(own.body['meetingLink']).toBe('https://zoom.us/j/123');
+    expect(appt(id)['meetingLink']).toBe('https://zoom.us/j/123');
+    const fresh = await asDoctor(`/booking/${id}/meeting`, {});
+    expect(fresh.body['meetingLink']).toMatch(/^https:\/\/meet\.jit\.si\//);
+    expect(fresh.body['meetingLink']).not.toBe(first);
+    expect((await post('p1', `/booking/${id}/meeting`, {})).status).toBe(403);
+    const clinic = await confirmed('p2', '10:00');
+    expect((await asDoctor(`/booking/${clinic}/meeting`, {})).status).toBe(400);
+  });
+});

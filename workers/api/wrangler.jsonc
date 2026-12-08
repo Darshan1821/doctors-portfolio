@@ -17,7 +17,10 @@
     "ALLOWED_ORIGIN_PATTERN": "^https://dr-shreya-patel--[a-z0-9-]+\\.web\\.app$",
     "SITE_URL": "https://dr-shreya-patel.web.app",
     "EMAIL_DAILY_CAP": "150",
-    "GITHUB_REPO": "Darshan1821/doctors-portfolio"
+    "GITHUB_REPO": "Darshan1821/doctors-portfolio",
+    // Video links for online visits: "jitsi" (free rooms, no setup) or "meet" (Google Meet from
+    // the clinic calendar; needs the calendar.events scope, see README step 5). Meet falls back to Jitsi.
+    "MEETING_PROVIDER": "jitsi"
   },
   // Created with: npx wrangler kv namespace create CACHE
   "kv_namespaces": [{ "binding": "CACHE", "id": "64fee8d49b6647a8aad69d4c68176317" }],
@@ -25,7 +28,7 @@
     // */15: housekeeping; 21:30 UTC = 03:00 IST nightly rebuild.
     "crons": ["*/15 * * * *", "30 21 * * *"]
   }
-  // Secrets (npx wrangler secret put <NAME>), see README.md:
+  // Secrets (npx wrangler secret put <NAME>), see docs/RUNBOOK.md:
   // GCP_SA_EMAIL, GCP_SA_PRIVATE_KEY, TURNSTILE_SECRET,
   // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN, GMAIL_SENDER, ADMIN_NOTIFY_EMAIL,
   // CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, GITHUB_TOKEN

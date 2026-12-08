@@ -1,4 +1,6 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { slugOf } from '../../../data/slug';
 import { RevealDirective } from '../../../shared/motion/reveal.directive';
 import { Seo } from '../../../shared/seo/seo';
@@ -16,6 +18,8 @@ import { PageCta } from '../ui/page-cta';
 @Component({
   selector: 'app-category-page',
   imports: [
+    MatButtonModule,
+    RouterLink,
     RevealDirective,
     EmptyState,
     SectionHeading,
@@ -74,10 +78,9 @@ import { PageCta } from '../ui/page-cta';
       <app-page-cta [whatsappText]="'Hello, I would like to know more about ' + c.name + '.'" />
     } @else {
       <div class="mx-auto max-w-6xl px-4 py-20">
-        <app-empty-state
-          title="Treatment not found"
-          message="It may have been renamed. Browse all treatments instead."
-        />
+        <app-empty-state page title="Treatment not found" message="It may have been renamed.">
+          <a matButton="outlined" routerLink="/treatments">Browse all treatments</a>
+        </app-empty-state>
       </div>
     }
   `,

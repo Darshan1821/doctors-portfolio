@@ -8,41 +8,127 @@
   "storage": {
     "rules": "storage.rules"
   },
-  "hosting": {
-    "public": "dist/doctors-portfolio/browser",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "cleanUrls": true,
-    "trailingSlash": false,
-    "rewrites": [
-      { "source": "/patient{,/**}", "destination": "/index.csr.html" },
-      { "source": "/doctor{,/**}", "destination": "/index.csr.html" },
-      { "source": "/admin{,/**}", "destination": "/index.csr.html" },
-      { "source": "/kitchen-sink", "destination": "/index.csr.html" },
-      { "source": "**", "destination": "/index.csr.html" }
-    ],
-    "headers": [
-      {
-        "source": "**/*.@(js|css|woff2|avif|webp|png|jpg|svg)",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
-      },
-      {
-        "source": "/@(ngsw-worker.js|ngsw.json|safety-worker.js|manifest.webmanifest)",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      },
-      {
-        "source": "**",
-        "headers": [
-          { "key": "X-Content-Type-Options", "value": "nosniff" },
-          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-          { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
-        ]
-      }
-    ]
-  },
+  "hosting": [
+    {
+      "target": "main",
+      "public": "dist/doctors-portfolio/browser",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "cleanUrls": true,
+      "trailingSlash": false,
+      "rewrites": [
+        {
+          "source": "/patient{,/**}",
+          "destination": "/index.csr.html"
+        },
+        {
+          "source": "/doctor{,/**}",
+          "destination": "/index.csr.html"
+        },
+        {
+          "source": "/admin{,/**}",
+          "destination": "/index.csr.html"
+        },
+        {
+          "source": "/kitchen-sink",
+          "destination": "/index.csr.html"
+        },
+        {
+          "source": "**",
+          "destination": "/index.csr.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(js|css|woff2|avif|webp|png|jpg|svg)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
+          "source": "/@(ngsw-worker.js|ngsw.json|safety-worker.js|manifest.webmanifest)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://www.google.com; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://doctors-portfolio-api.doctors-portfolio.workers.dev https://api.cloudinary.com https://challenges.cloudflare.com https://apis.google.com https://res.cloudinary.com https://lh3.googleusercontent.com https://www.google.com https://static.cloudflareinsights.com https://cloudflareinsights.com; frame-src https://dr-shreya-patel.firebaseapp.com https://accounts.google.com https://challenges.cloudflare.com blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            },
+            {
+              "key": "Cross-Origin-Opener-Policy",
+              "value": "same-origin-allow-popups"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "camera=(), microphone=(), geolocation=()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "legacy-admin",
+      "public": "hosting/legacy-admin",
+      "redirects": [
+        {
+          "source": "**",
+          "destination": "https://dr-shreya-patel.web.app/admin",
+          "type": 301
+        }
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "emulators": {
-    "auth": { "port": 9099 },
-    "firestore": { "port": 8080 },
-    "ui": { "enabled": true, "port": 4000 },
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    },
     "singleProjectMode": true
   }
 }

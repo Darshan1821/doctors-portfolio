@@ -7,5 +7,6 @@ export const environment: AppEnvironment = {
   production: false,
   useEmulators: true,
   siteUrl: 'http://localhost:4200',
+  webAnalyticsToken: '',
   firebase: { ...prod.firebase, projectId: 'demo-doctors-portfolio' },
 };

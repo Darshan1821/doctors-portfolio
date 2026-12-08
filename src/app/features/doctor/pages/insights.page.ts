@@ -67,15 +67,15 @@ const TYPES = Object.keys(CONSULT_TYPES) as ConsultType[];
           <div class="tile main">
             <dt>Visits done</dt>
             <dd>{{ s.completed }}</dd>
-            <span class="sub"
-              >{{ s.patients }} {{ s.patients === 1 ? 'patient' : 'patients' }} ·
-              {{ s.booked }} booked</span
-            >
+            <dd class="sub">
+              {{ s.patients }} {{ s.patients === 1 ? 'patient' : 'patients' }} ·
+              {{ s.booked }} booked
+            </dd>
           </div>
           <div class="tile">
             <dt>No-show rate</dt>
             <dd>{{ s.noShowRate === null ? '–' : pct(s.noShowRate) }}</dd>
-            <span class="sub">{{ s.noShow }} of {{ s.completed + s.noShow }} due visits</span>
+            <dd class="sub">{{ s.noShow }} of {{ s.completed + s.noShow }} due visits</dd>
           </div>
           <div class="tile">
             <dt>Cancelled</dt>
@@ -84,7 +84,7 @@ const TYPES = Object.keys(CONSULT_TYPES) as ConsultType[];
           <div class="tile">
             <dt>Average rating</dt>
             <dd>{{ r.average === null ? '–' : r.average + ' / 5' }}</dd>
-            <span class="sub">{{ r.count }} {{ r.count === 1 ? 'review' : 'reviews' }}</span>
+            <dd class="sub">{{ r.count }} {{ r.count === 1 ? 'review' : 'reviews' }}</dd>
           </div>
         </dl>
 
@@ -255,6 +255,8 @@ const TYPES = Object.keys(CONSULT_TYPES) as ConsultType[];
     }
     .tile dd {
       margin: 0;
+    }
+    .tile dd:not(.sub) {
       font-size: 1.5rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;

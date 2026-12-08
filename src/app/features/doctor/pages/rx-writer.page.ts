@@ -476,7 +476,7 @@ const FREQUENCIES = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', '0-1-0', '2-0-2', 'SOS'
               </div>
             </form>
 
-            <aside class="preview" aria-label="Print preview">
+            <aside class="preview" tabindex="0" aria-label="Print preview">
               @if (layout(); as l) {
                 <div class="paper-wrap">
                   <app-rx-sheet [rx]="previewRx()" [layout]="l" [siteUrl]="siteUrl" />

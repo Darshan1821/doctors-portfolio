@@ -40,7 +40,7 @@ import { PatientStore } from '../data/patient-store';
           You seem to be offline. This is the copy saved on this device (your newest prescription).
           Printing and booking need a connection.
         </p>
-        <div class="paper">
+        <div class="paper" tabindex="0" role="region" aria-label="Prescription sheet">
           <app-rx-sheet [rx]="r()!" [layout]="r()!.layout!" [siteUrl]="siteUrl" />
         </div>
       } @else {
@@ -60,7 +60,7 @@ import { PatientStore } from '../data/patient-store';
             </a>
           }
         </div>
-        <div class="paper">
+        <div class="paper" tabindex="0" role="region" aria-label="Prescription sheet">
           <app-rx-sheet [rx]="r()!" [layout]="r()!.layout!" [siteUrl]="siteUrl" />
         </div>
       }

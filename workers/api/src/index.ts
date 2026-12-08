@@ -20,6 +20,7 @@ import {
   slots,
   submitPayment,
   walkIn,
+  setMeeting,
 } from './routes/booking';
 import { cloudinarySignature } from './routes/cloudinary';
 import { submitApplication } from './routes/doctor';
@@ -54,6 +55,7 @@ export const router = new Router()
   .on('POST', '/booking/:id/status', setVisitStatus)
   .on('POST', '/booking/:id/call', callIn)
   .on('POST', '/booking/:id/refund', markRefunded)
+  .on('POST', '/booking/:id/meeting', setMeeting)
   .on('POST', '/feedback', submitFeedback)
   .on('POST', '/feedback/:id/reply', replyFeedback)
   .on('POST', '/feedback/:id/publish', publishFeedback)

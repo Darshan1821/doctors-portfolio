@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { cloudinaryUrl } from '../../../shared/media/cloudinary';
 import { Seo } from '../../../shared/seo/seo';
@@ -15,7 +16,7 @@ import { PageCta } from '../ui/page-cta';
  */
 @Component({
   selector: 'app-blog-post-page',
-  imports: [DatePipe, RouterLink, EmptyState, Skeleton, PageCta],
+  imports: [DatePipe, MatButtonModule, RouterLink, EmptyState, Skeleton, PageCta],
   template: `
     @if (blogs.isLoading()) {
       <div class="mx-auto max-w-3xl px-4 py-16">
@@ -62,10 +63,9 @@ import { PageCta } from '../ui/page-cta';
       <app-page-cta />
     } @else {
       <div class="mx-auto max-w-3xl px-4 py-20">
-        <app-empty-state
-          title="Article not found"
-          message="It may have been unpublished. See all articles instead."
-        />
+        <app-empty-state page title="Article not found" message="It may have been unpublished.">
+          <a matButton="outlined" routerLink="/blog">See all articles</a>
+        </app-empty-state>
       </div>
     }
   `,

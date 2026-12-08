@@ -30,6 +30,7 @@ interface ClinicModel {
   latitude: number | null;
   longitude: number | null;
   phone: string;
+  reviewUrl: string;
   timings: { label: string; from: string; to: string }[];
 }
 
@@ -41,6 +42,7 @@ const fromClinic = (c?: Clinic): ClinicModel => ({
   latitude: c?.location.latitude ?? null,
   longitude: c?.location.longitude ?? null,
   phone: c?.phone ?? '',
+  reviewUrl: c?.reviewUrl ?? '',
   timings: c?.timings.map((t) => ({ label: t.label, from: t.from ?? '', to: t.to ?? '' })) ?? [
     { label: 'Monday to Saturday', from: '10:00', to: '13:00' },
   ],
@@ -99,6 +101,15 @@ const fromClinic = (c?: Clinic): ClinicModel => ({
             <mat-label>Clinic phone (optional)</mat-label>
             <input matInput type="tel" [formField]="f.phone" />
             <mat-error>Enter a valid phone number.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Google review link (optional)</mat-label>
+            <input matInput type="url" inputmode="url" [formField]="f.reviewUrl" />
+            <mat-hint
+              >Google Business Profile → Ask for reviews → copy the link. Patients see it after they
+              rate a visit here.</mat-hint
+            >
+            <mat-error>Paste the full link, starting with https://</mat-error>
           </mat-form-field>
 
           <fieldset class="timings">
@@ -202,6 +213,8 @@ export class ClinicDialog {
     min(p.longitude, -180);
     max(p.longitude, 180);
     pattern(p.phone, /^$|^[+0-9 ()-]{7,20}$/);
+    pattern(p.reviewUrl, /^$|^https:\/\/[^\s]+\.[^\s]+$/);
+    maxLength(p.reviewUrl, 500);
     applyEach(p.timings, (t) => {
       required(t.label);
       maxLength(t.label, 80);
@@ -237,6 +250,7 @@ export class ClinicDialog {
           ...(t.to ? { to: t.to } : {}),
         })),
         phone: m.phone.trim() || null,
+        reviewUrl: m.reviewUrl.trim() || null,
         photoUrls: this.photo() ? [this.photo()] : [],
       };
       try {

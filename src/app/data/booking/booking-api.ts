@@ -137,6 +137,10 @@ export class BookingApi {
       { auth: true },
     );
   }
+  /** DOC-18: the doctor's own link, or a new generated one when `link` is empty. */
+  setMeeting(id: string, link?: string) {
+    return this.post<{ id: string; meetingLink: string }>(id, 'meeting', link ? { link } : {});
+  }
   markRefunded(id: string, ref: string, note?: string) {
     return this.post(id, 'refund', { ref, note: note || undefined });
   }

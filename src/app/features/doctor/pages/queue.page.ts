@@ -282,6 +282,9 @@ import { DoctorAppointmentDialog } from '../ui/appointment-dialog';
           <svg lucideEllipsisVertical [size]="18" aria-hidden="true"></svg>
         </button>
         <mat-menu #m="matMenu" xPosition="before">
+          @if (a.location === 'online' && a.meetingLink) {
+            <a mat-menu-item [href]="a.meetingLink" target="_blank" rel="noopener">Join video</a>
+          }
           <button mat-menu-item type="button" (click)="open(a)">Details</button>
           <a mat-menu-item [routerLink]="['/doctor/patients', a.patientId]">Patient chart</a>
           <button mat-menu-item type="button" (click)="noShow(a)">Did not come</button>

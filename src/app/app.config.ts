@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
+import { provideWebAnalytics } from './core/analytics/web-analytics';
 import { provideFirebase } from './core/firebase/firebase.providers';
 import { routes } from './app.routes';
 
@@ -22,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideClientHydration(withEventReplay()),
     provideFirebase(environment),
+    provideWebAnalytics(environment.webAnalyticsToken),
     // PWA (P9): installable, and the patient area opens offline (last prescription).
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

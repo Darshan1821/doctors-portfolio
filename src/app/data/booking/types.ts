@@ -112,7 +112,10 @@ export interface Appointment {
   /** Shown on rejection or cancellation. */
   reason?: string | null;
   cancelledBy?: 'patient' | 'doctor' | null;
+  /** Online consultations: the video link (Jitsi or Google Meet, or one the doctor pasted). */
   meetingLink?: string | null;
+  /** Clinic calendar event behind a Google Meet link (removed on cancellation). */
+  meetingEventId?: string | null;
   source: 'online' | 'walk-in';
   /** Today's queue (DOC-16): arrival, and when the doctor called the patient in. */
   checkedInAt?: Date | null;

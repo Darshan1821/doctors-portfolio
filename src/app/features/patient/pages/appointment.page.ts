@@ -20,6 +20,7 @@ import {
   LucideDownload,
   LucideMapPin,
   LucideSmartphone,
+  LucideVideo,
 } from '@lucide/angular';
 import { ApiError } from '../../../core/api/worker-api';
 import { APP_ENVIRONMENT } from '../../../core/config/app-environment';
@@ -77,6 +78,7 @@ import { FeedbackPanel } from '../ui/feedback-panel';
     LucideDownload,
     LucideMapPin,
     LucideSmartphone,
+    LucideVideo,
   ],
   template: `
     <app-portal-page title="Appointment">
@@ -126,6 +128,16 @@ import { FeedbackPanel } from '../ui/feedback-panel';
                   : 'being arranged by the doctor'
               }}
             </p>
+          }
+          @if (a.payment.mode === 'upi' && a.payment.verifiedAt) {
+            <a
+              matButton="outlined"
+              class="justify-self-start"
+              [routerLink]="['/patient/print/receipt', a.id]"
+              target="_blank"
+              ><svg lucideDownload matButtonIcon [size]="18" aria-hidden="true"></svg>Payment
+              receipt</a
+            >
           }
         </section>
 
@@ -256,16 +268,6 @@ import { FeedbackPanel } from '../ui/feedback-panel';
 
         <app-feedback-panel [appointment]="a" />
 
-        @if (a.payment.mode === 'upi' && a.payment.verifiedAt) {
-          <a
-            matButton
-            class="justify-self-start"
-            [routerLink]="['/patient/print/receipt', a.id]"
-            target="_blank"
-            >Payment receipt</a
-          >
-        }
-
         @if (a.status === 'CONFIRMED' || a.status === 'RESCHEDULE_REQUESTED') {
           <section class="panel" aria-labelledby="plan">
             <h2 id="plan" class="m-0 text-xl">Plan your visit</h2>
@@ -285,14 +287,28 @@ import { FeedbackPanel } from '../ui/feedback-panel';
               }
             </div>
             @if (a.location === 'online') {
-              <p class="m-0 text-sm text-ink-soft">
-                @if (a.meetingLink) {
-                  Join here:
-                  <a [href]="a.meetingLink" target="_blank" rel="noopener">{{ a.meetingLink }}</a>
-                } @else {
+              @if (a.meetingLink) {
+                <div class="grid gap-2">
+                  <a
+                    matButton="filled"
+                    class="justify-self-start"
+                    [href]="a.meetingLink"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <svg lucideVideo matButtonIcon [size]="18" aria-hidden="true"></svg>Join video
+                    consultation
+                  </a>
+                  <p class="m-0 text-sm text-ink-soft">
+                    Join a few minutes early and allow the camera and microphone. Link:
+                    <span class="link-text">{{ a.meetingLink }}</span>
+                  </p>
+                </div>
+              } @else {
+                <p class="m-0 text-sm text-ink-soft">
                   The doctor will share the video link before the consultation.
-                }
-              </p>
+                </p>
+              }
             }
           </section>
         }
@@ -359,23 +375,28 @@ import { FeedbackPanel } from '../ui/feedback-panel';
           </section>
         }
 
-        <section class="panel" aria-labelledby="hist">
-          <h2 id="hist" class="m-0 text-xl">History</h2>
-          <ol class="timeline">
-            @for (e of history.value() ?? []; track e.id) {
-              <li>
-                <span class="font-semibold">{{ eventLabel(e.to, e.from) }}</span>
-                <span class="text-sm text-ink-soft"
-                  >{{ when(e.at) }}{{ e.note ? ' · ' + e.note : '' }}</span
-                >
-              </li>
-            }
-          </ol>
-        </section>
+        @if (history.value()?.length) {
+          <section class="panel" aria-labelledby="hist">
+            <h2 id="hist" class="m-0 text-xl">History</h2>
+            <ol class="timeline">
+              @for (e of history.value() ?? []; track e.id) {
+                <li>
+                  <span class="font-semibold">{{ eventLabel(e.to, e.from) }}</span>
+                  <span class="text-sm text-ink-soft"
+                    >{{ when(e.at) }}{{ e.note ? ' · ' + e.note : '' }}</span
+                  >
+                </li>
+              }
+            </ol>
+          </section>
+        }
       }
     </app-portal-page>
   `,
   styles: `
+    .link-text {
+      overflow-wrap: anywhere;
+    }
     .panel {
       display: grid;
       gap: 1rem;

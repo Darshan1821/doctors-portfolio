@@ -21,4 +21,6 @@ export const baseEnvironment: AppEnvironment = {
   workerApiUrl: 'https://doctors-portfolio-api.doctors-portfolio.workers.dev',
   turnstileSiteKey: '0x4AAAAAAGjh4EEBZ-WMsbFB',
   siteUrl: 'https://dr-shreya-patel.web.app',
+  // Cookie-free visitor counts on the public pages (core/analytics). Public token, not a secret.
+  webAnalyticsToken: 'b50389e89ee84117b0a4be8f1d571bb1',
 };

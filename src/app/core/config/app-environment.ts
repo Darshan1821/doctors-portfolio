@@ -11,6 +11,11 @@ export interface AppEnvironment {
   turnstileSiteKey: string;
   /** Public origin used for canonical URLs, OG tags and the sitemap. */
   siteUrl: string;
+  /**
+   * Cloudflare Web Analytics site token (public; Cloudflare dashboard → Analytics &
+   * Logs → Web Analytics → Add a site → the `token` in the snippet). Empty: off.
+   */
+  webAnalyticsToken?: string;
 }
 
 export const APP_ENVIRONMENT = new InjectionToken<AppEnvironment>('APP_ENVIRONMENT');

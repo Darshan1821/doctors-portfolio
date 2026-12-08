@@ -55,3 +55,9 @@ ui-debug.log
 *-sa-key.json
 .env
 .env.*
+
+# Playwright
+/e2e/test-results/
+/e2e/playwright-report/
+/test-results/
+/playwright-report/

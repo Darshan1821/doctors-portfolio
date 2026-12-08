@@ -215,8 +215,9 @@ const monday = (date: string) => addDays(date, -((dayOfWeek(date) + 6) % 7));
       font-variant-numeric: tabular-nums;
       color: var(--app-olive-dark);
     }
-    .off {
-      opacity: 0.55;
+    .off,
+    .off .time {
+      color: var(--app-ink-soft);
       text-decoration: line-through;
     }
     .week {
@@ -268,6 +269,16 @@ const monday = (date: string) => addDays(date, -((dayOfWeek(date) + 6) % 7));
       text-overflow: ellipsis;
       white-space: nowrap;
       cursor: pointer;
+    }
+    /* Touch-sized on phones; compact in the desktop week grid. */
+    @media (max-width: 899.98px) {
+      .col-head,
+      .mini {
+        min-height: 44px;
+      }
+      .mini {
+        padding-block: 0.625rem;
+      }
     }
     .mini[data-tone='warn'] {
       --tone: var(--app-gold, #c8a24a);

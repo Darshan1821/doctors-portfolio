@@ -54,6 +54,7 @@ All free; none of these steps asks for a card.
    npx wrangler secret put GMAIL_SENDER          # the clinic Gmail address
    npx wrangler secret put ADMIN_NOTIFY_EMAIL    # where new enquiries go
    ```
+   **Optional, Google Meet links for online consultations:** also enable the **Google Calendar API**, add the scope `https://www.googleapis.com/auth/calendar.events` when authorising (a third scope next to the two above), put the new refresh token with `npx wrangler secret put GOOGLE_REFRESH_TOKEN`, and set `"MEETING_PROVIDER": "meet"` in `wrangler.jsonc`. Each confirmed online visit then gets a private event in the clinic's calendar ("Online consultation", no patient details) with a Meet link; it is deleted if the visit is cancelled. Without this, visits get a free Jitsi room (meet.jit.si asks the doctor to sign in once, e.g. with Google). If Meet ever fails, the Worker uses Jitsi instead.
    `drive.file` lets the app see **only the files it created**, never the rest of the Drive. On the first upload it creates the folder *Clinic private files (managed by the app, do not share)*. Don't share, move or rename that folder, and don't delete files in it (medical records are kept). It uses the account's free 15 GB, shared with Gmail.
 6. **Cloudinary**: in https://console.cloudinary.com go to **Settings (gear) → API Keys**. The **cloud name** is shown at the top of that page; copy the **API Key** and **API Secret** of a key (click the eye icon to reveal the secret). Then, from this folder:
    ```bash

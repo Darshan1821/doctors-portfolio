@@ -112,10 +112,9 @@ import { PageCta } from '../ui/page-cta';
       <app-page-cta [whatsappText]="'Hello, I would like to know more about ' + t.name + '.'" />
     } @else {
       <div class="mx-auto max-w-6xl px-4 py-20">
-        <app-empty-state
-          title="Treatment not found"
-          message="It may have been renamed. Browse all treatments instead."
-        />
+        <app-empty-state page title="Treatment not found" message="It may have been renamed.">
+          <a matButton="outlined" routerLink="/treatments">Browse all treatments</a>
+        </app-empty-state>
       </div>
     }
   `,

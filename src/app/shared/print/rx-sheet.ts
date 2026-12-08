@@ -88,7 +88,7 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
 
       @for (s of shown(); track s) {
         <section class="sec">
-          <h3>{{ label(s) }}</h3>
+          <h2>{{ label(s) }}</h2>
           @switch (s) {
             @case ('complaints') {
               <ul>
@@ -173,7 +173,7 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
               <div class="diet">
                 @if (pathya().length) {
                   <div>
-                    <h4>{{ w('pathya') }}</h4>
+                    <h3>{{ w('pathya') }}</h3>
                     <ul>
                       @for (l of pathya(); track $index) {
                         <li>{{ l }}</li>
@@ -183,7 +183,7 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
                 }
                 @if (apathya().length) {
                   <div>
-                    <h4>{{ w('apathya') }}</h4>
+                    <h3>{{ w('apathya') }}</h3>
                     <ul>
                       @for (l of apathya(); track $index) {
                         <li>{{ l }}</li>
@@ -257,6 +257,8 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
       color: #1d1d1b;
     }
     .sheet {
+      /* Accent as text colour: darkened so any doctor-chosen accent stays readable (AA). */
+      --accent-ink: color-mix(in srgb, var(--accent) 78%, #000);
       position: relative;
       display: grid;
       gap: 0.9em;
@@ -265,8 +267,8 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
     }
     p,
     ul,
+    h2,
     h3,
-    h4,
     dl {
       margin: 0;
     }
@@ -306,7 +308,7 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
       font-family: var(--app-font-display), serif;
       font-size: 1.55em !important;
       font-weight: 600;
-      color: var(--accent);
+      color: var(--accent-ink);
       line-height: 1.15;
     }
     .layout-split {
@@ -352,15 +354,15 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
       gap: 0.3em;
       break-inside: avoid;
     }
-    h3 {
+    h2 {
       font-size: 0.82em;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--accent);
+      color: var(--accent-ink);
       border-bottom: 0.5pt solid color-mix(in srgb, var(--accent) 40%, #fff);
       padding-bottom: 0.15em;
     }
-    h4 {
+    h3 {
       font-size: 0.9em;
     }
     ul {

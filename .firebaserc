@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "dr-shreya-patel"
+  },
+  "targets": {
+    "dr-shreya-patel": {
+      "hosting": {
+        "main": [
+          "dr-shreya-patel"
+        ],
+        "legacy-admin": [
+          "admin-portal-76"
+        ]
+      }
+    }
   }
 }

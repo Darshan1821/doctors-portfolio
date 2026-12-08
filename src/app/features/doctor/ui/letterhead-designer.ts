@@ -280,7 +280,7 @@ const COLUMNS: RxColumn[] = ['dose', 'frequency', 'time', 'anupana', 'duration',
           </div>
         </form>
 
-        <aside class="preview" aria-label="Sample prescription">
+        <aside class="preview" tabindex="0" aria-label="Sample prescription">
           <div class="paper" [class.a5]="t()!.paper === 'A5'" [style.padding.mm]="t()!.marginMm">
             <app-rx-sheet [rx]="sample" [layout]="preview()" [siteUrl]="siteUrl" />
           </div>

@@ -34,7 +34,19 @@ import { Crumb, PageHeader } from '../ui/page-header';
             Appointment details: doctor, clinic, time, reason for visit, and payment references (UPI
             reference and an optional screenshot).
           </li>
-          <li>Health records your doctor creates: prescriptions, reports and notes.</li>
+          <li>
+            Health details you choose to give (allergies, conditions, medicines, lifestyle, answers
+            before a visit) and records your doctor creates: prescriptions, reports and notes.
+          </li>
+          <li>
+            Family members you add to your account (name, relation, and optionally date of birth,
+            gender and mobile number).
+          </li>
+          <li>Ratings and comments you leave after a visit.</li>
+          <li>
+            Your Prakriti quiz result, only if you save it to your profile. The quiz itself runs in
+            your browser and sends nothing.
+          </li>
           <li>Messages you send through the contact and "Ask the doctor" forms.</li>
         </ul>
         <h2>Why</h2>
@@ -47,19 +59,32 @@ import { Crumb, PageHeader } from '../ui/page-header';
         <p>
           Only you and the doctors you book with can see your health records. Clinic staff can see
           enquiries sent through the website. Payments go directly to the doctor's UPI account; we
-          never see your bank or card details.
+          never see your bank or card details. A rating or comment appears on the website only if
+          you agree, as your first name and the initial of your last name, and you can withdraw that
+          at any time from your account.
         </p>
         <h2>Where it is kept</h2>
         <p>
           On Google Firebase (database and sign-in) and the clinic's Google account (email and
-          private files such as reports). Medical records are kept as the law requires, even if you
+          private files such as reports). Requests from the app go through a small server run on
+          Cloudflare, which also checks that forms are sent by people, not bots. If you install the
+          app, your newest prescription is kept on your phone so you can open it without internet;
+          it is removed when you sign out. Medical records are kept as the law requires, even if you
           close your account.
+        </p>
+        <p>
+          Online consultations take place on Jitsi Meet or Google Meet, through a private link shown
+          in your booking; the app does not record calls. To count visits, the public pages (never
+          your account pages) use Cloudflare Web Analytics, which sets no cookies and collects no
+          personal details.
         </p>
         <h2>Your rights</h2>
         <p>
-          You can see and correct your details in your account, ask for a copy of your data, ask us
-          to close your account, and withdraw consent for future processing. Contact the clinic on
-          {{ phone() }} to make a request or a complaint; we will reply within 30 days.
+          You can see and correct your details in your account, download a copy of your data, ask us
+          to close your account (both under <strong>My details</strong>), and withdraw consent for
+          future processing. If you add a family member, you confirm you may share their details
+          (for a child, as their parent or guardian). Contact the clinic on {{ phone() }} to make a
+          request or a complaint; we will reply within 30 days.
         </p>
       } @else {
         <p>By using this website and booking an appointment, you agree to these terms.</p>
@@ -89,13 +114,19 @@ import { Crumb, PageHeader } from '../ui/page-header';
         </p>
         <h2>Medical advice</h2>
         <p>
-          Articles and answers on this website are general information, not a diagnosis. In an
-          emergency, go to the nearest hospital.
+          Articles, answers and the Prakriti quiz on this website are general information, not a
+          diagnosis. In an emergency, go to the nearest hospital.
+        </p>
+        <h2>Reviews</h2>
+        <p>
+          Reviews must be about your own visit and must not include other people's details. The
+          clinic may choose not to show a review on the website, and shows one only with your
+          consent.
         </p>
         <h2>Contact</h2>
         <p>Questions about these terms: call the clinic on {{ phone() }}.</p>
       }
-      <p class="updated">Last updated: 7 December 2026</p>
+      <p class="updated">Last updated: 9 December 2026</p>
     </article>
   `,
   styles: `

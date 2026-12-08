@@ -4,7 +4,7 @@ Source of truth for what's done and what's pending. Update in the same commit as
 Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ dropped
 
 **Current phase:** P7 (booking): code done except the Playwright E2E; waiting on owner (Worker redeploy)
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 
 ## Summary
 
@@ -21,7 +21,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked · ➖ droppe
 | P7: Booking                   | 🟡     | 13 / 14      |
 | P8: Clinical records          | ✅     | 11 / 11      |
 | P9: Engagement & polish       | ✅     | 11 / 11      |
-| P10: Cutover                  | ⬜     | 0 / 9        |
+| P10: Cutover                  | 🟡     | 5 / 10       |
 
 ---
 
@@ -200,13 +200,16 @@ Done. Each item is checked in a browser against the emulators (patient and docto
 
 ## P10: Cutover
 
-- ⬜ Redirect `admin-portal-76` → `/admin`
-- ⬜ CSP + security headers
-- ⬜ Playwright suite in CI
-- ⬜ Remove `firebase-debug.log`; `.gitignore`
-- ⬜ README + runbooks (free-tier limits, key rotation, backups)
-- ⬜ Privacy policy & terms pages
-- ⬜ Archive `admin-portal` repo
+In progress. Hosting decision (owner, 2026-12-08): **Firebase Hosting** on Spark, site `dr-shreya-patel` (`https://dr-shreya-patel.web.app`), free subdomain for now. Cutover steps, limits, key rotation and backups are in **[RUNBOOK.md](RUNBOOK.md)**.
+
+- 🟡 Redirect `admin-portal-76` → `/admin`: second hosting target `legacy-admin` in this repo (`hosting/legacy-admin`, 301 for every path; `.firebaserc` targets). **Owner:** `npx firebase deploy --only hosting:legacy-admin` at cutover
+- ✅ CSP + security headers: `firebase.json` sends CSP (connect/img/frame/object/base/form/frame-ancestors; `connect-src` also lists image and script hosts because the service worker fetches for the page), HSTS, X-Frame-Options, COOP `same-origin-allow-popups` (Google sign-in pop-up), nosniff, Referrer-Policy, Permissions-Policy. Script policy: `scripts/csp.mts` (part of `npm run build`) writes a per-page `<meta>` CSP with the SHA-256 of each inline script and regenerates `ngsw.json` (Angular's `autoCsp` can't be used with prerendering). Checked in a browser with the same headers: public pages, sign-in, Turnstile, patient/doctor flows, offline Rx. **To check on production:** opening a PDF report (blob tab)
+- ✅ Playwright suite in CI: `e2e/` (public pages + CSP, Prakriti save, patient appointments, doctor Today call-in, Insights, PWA offline prescription); `npm run e2e` runs emulators → seed → optimised build with CSP → tests with the local Worker, served with `firebase.json`'s headers. New CI job `e2e`; deploy jobs now wait for it. 7 tests pass locally
+- ✅ Remove `firebase-debug.log`; `.gitignore`: this repo ignores `*-debug.log` (and Playwright output). The legacy repo is untouched
+- ✅ README + runbooks: README (commands, deployment); `docs/RUNBOOK.md` (cutover steps, rollback, free-tier limits, secret rotation, backups, smoke test, tests); `npm run backup` (Firestore → local JSON lines; counts first, needs `--yes`; sub-collections via collection-group queries)
+- ✅ Privacy policy & terms pages: updated for P9 (family members, reviews and consent, Prakriti quiz, offline copy on the phone, Cloudflare processing, self-service download/closure; reviews section in terms). **Clinic to review** before go-live
+- ⬜ CI live deploy: job `live` (target `main`, channel `live`) runs on `main` when repo variable `FIREBASE_HOSTING_LIVE` is `true`; previews when `FIREBASE_HOSTING_ENABLED` is `true`. **Owner** sets the variables
+- ⬜ Archive `admin-portal` and `shreya-portfolio` repos (owner, after a week live)
 - ⬜ Delete Cloudinary unsigned upload presets (after the legacy admin portal is retired)
 - ⬜ Delete the Supabase project (after the legacy site is retired)
 
@@ -214,6 +217,9 @@ Done. Each item is checked in a browser against the emulators (patient and docto
 
 | Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | Free-tier features: **video links** for online consults (DOC-18: Jitsi room on confirm/walk-in, optional Google Meet via clinic calendar with Jitsi fallback, `POST /booking/:id/meeting` for the doctor's own link, Join button for patient, in calendar files, Today menu, WhatsApp text; calendar event removed on cancel); **Google review link** after visit feedback (per clinic + site-wide, shown for every rating per Google policy); **Cloudflare Web Analytics** (public pages only, first page load, no cookies; off until the token is set; CSP updated; privacy text). No rules change. Tests: unit 74, Worker 97, e2e 11 |
+| 2026-12-08 | UI audit of all four areas (ui-ux-pro checklist + axe-core, 375/1280px, full demo data). Fixed: not-found pages now have an h1 and a way back; breadcrumbs, skip link, ledger links, calendar on phones ≥44px; toggle groups 44px on phones/touch (`--mat-button-toggle-height`); prescription sheet heading order + contrast 4.49→4.5+; scroll regions focusable (reviews row, Rx paper, print previews); calendar closed slots contrast 3.8→4.5+; ledger/insights `<dl>` valid; dashboard numbers in Lato (serif 1/0 read as I/O); admin tiles top-aligned; appointment receipt moved into the summary, empty History hidden. Result: 0 axe violations; remaining small targets are Material switches (48px touch area) and the 26-week insight bars (spaced). Tests: unit 71; lint clean |
+| 2026-12-08 | P10 started. Owner chose Firebase Hosting (reverses "do not host on Firebase"). CSP + security headers (`firebase.json`, `scripts/csp.mts`); legacy admin redirect target; Playwright e2e suite + CI job; live deploy job (off until `FIREBASE_HOSTING_LIVE`); `docs/RUNBOOK.md`; `npm run backup`; privacy/terms updated |
 | 2026-12-08 | P9 complete: doctor **Insights** (DOC-42; `data/booking/analytics.ts`, `DoctorPrescriptions.onDays`). Tests: unit 71, Worker 93, rules 35; lint clean |
 | 2026-12-08 | P9: PWA (manifest, icons, `@angular/service-worker`, `ngsw-config.json`; offline newest prescription; `shared/online.ts`). Tests: unit 67; offline flow checked in a browser with an optimised emulator build |
 | 2026-12-08 | P9: Prakriti quiz (`/prakriti`, save to profile, shown on the doctor's chart). No rules change (owner profile update). Tests: unit 65; checked in a browser (desktop + phone) |

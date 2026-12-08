@@ -227,10 +227,9 @@ import { Crumb } from '../ui/page-header';
       </section>
     } @else {
       <div class="mx-auto max-w-6xl px-4 py-20">
-        <app-empty-state
-          title="Doctor not found"
-          message="This profile may have moved. See all doctors instead."
-        />
+        <app-empty-state page title="Doctor not found" message="This profile may have moved.">
+          <a matButton="outlined" routerLink="/doctors">See all doctors</a>
+        </app-empty-state>
       </div>
     }
   `,

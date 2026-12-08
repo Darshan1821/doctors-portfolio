@@ -7,7 +7,11 @@ import { LucideLeaf } from '@lucide/angular';
   imports: [LucideLeaf],
   template: `
     <svg lucideLeaf [size]="40" class="icon"></svg>
-    <h2>{{ title() }}</h2>
+    @if (page()) {
+      <h1>{{ title() }}</h1>
+    } @else {
+      <h2>{{ title() }}</h2>
+    }
     @if (message()) {
       <p>{{ message() }}</p>
     }
@@ -36,11 +40,13 @@ import { LucideLeaf } from '@lucide/angular';
       border-radius: var(--app-radius-lg);
       background: #fff;
     }
+    h1,
     h2,
     p {
       justify-self: center;
       text-align: center;
     }
+    h1,
     h2 {
       margin: 0;
       font-size: 1.4rem;
@@ -60,4 +66,6 @@ export class EmptyState {
   readonly tone = input<'neutral' | 'error'>('neutral');
   /** White bordered panel, for use inside admin lists and tabs. */
   readonly framed = input(false, { transform: booleanAttribute });
+  /** The whole page is this state (e.g. "not found"): the title is the page's h1. */
+  readonly page = input(false, { transform: booleanAttribute });
 }
