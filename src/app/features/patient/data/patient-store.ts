@@ -1,5 +1,8 @@
 import { Injectable, computed, inject, resource } from '@angular/core';
+import { WorkerApi } from '../../../core/api/worker-api';
 import { AuthStore } from '../../../core/auth/auth.store';
+import { Prescription } from '../../../data/clinical/rx';
+import { HealthProfile, Report, newestFirst } from '../../../data/clinical/types';
 import { Appointment, AppointmentEvent } from '../../../data/booking/types';
 import { FirestoreData } from '../../../data/firestore-data';
 import { valueOf } from '../../../shared/resource-value';
@@ -13,6 +16,7 @@ export interface PatientProfile {
   dob?: string | null;
   gender?: 'female' | 'male' | 'other' | null;
   city?: string | null;
+  healthProfile?: HealthProfile | null;
   accountUid: string;
   ownerUid: string;
   consentAt?: Date;
@@ -27,6 +31,7 @@ export interface PatientProfile {
 export class PatientStore {
   private readonly auth = inject(AuthStore);
   private readonly data = inject(FirestoreData);
+  private readonly api = inject(WorkerApi);
 
   readonly uid = computed(() => this.auth.user()?.uid ?? '');
 
@@ -60,6 +65,54 @@ export class PatientStore {
     return list.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
   }
 
+  /** Issued prescriptions (PAT-31), newest first. Drafts are never readable by patients. */
+  async prescriptions(): Promise<Prescription[]> {
+    const rows = await this.data.list<Prescription>('prescriptions', {
+      where: [
+        ['patientAccountUid', '==', this.uid()],
+        ['status', '==', 'final'],
+      ],
+    });
+    return rows.sort((a, b) => b.date.localeCompare(a.date) || (b.version ?? 1) - (a.version ?? 1));
+  }
+
+  prescription(id: string): Promise<Prescription | undefined> {
+    return this.data.get<Prescription>(`prescriptions/${id}`);
+  }
+
+  /** The current prescription issued for a visit, if any (one small query). */
+  async prescriptionFor(appointmentId: string): Promise<Prescription | undefined> {
+    const rows = await this.data.list<Prescription>('prescriptions', {
+      where: [
+        ['patientAccountUid', '==', this.uid()],
+        ['status', '==', 'final'],
+        ['appointmentId', '==', appointmentId],
+      ],
+    });
+    return rows.find((r) => !r.supersededBy);
+  }
+
+  /** Reports from doctors and the patient's own uploads (PAT-6, PAT-33). */
+  async reports(): Promise<Report[]> {
+    return newestFirst(
+      await this.data.list<Report>('reports', { where: [['patientAccountUid', '==', this.uid()]] }),
+    );
+  }
+
+  report(id: string): Promise<Report | undefined> {
+    return this.data.get<Report>(`reports/${id}`);
+  }
+
+  /** Stored privately in the clinic Drive; the doctors treating the patient can see it. */
+  uploadReport(file: File, title: string): Promise<{ id: string }> {
+    const q = new URLSearchParams({ purpose: 'report', patientId: this.uid(), title });
+    return this.api.upload(`/files?${q}`, file);
+  }
+
+  openFile(fileId: string): Promise<Blob> {
+    return this.api.blob(`/files/${fileId}`);
+  }
+
   /** Creates or updates the profile; `patients/{uid}` and the account basics stay in step. */
   async saveProfile(p: Omit<PatientProfile, 'id' | 'accountUid' | 'ownerUid' | 'consentAt'>) {
     const uid = this.uid();
@@ -71,6 +124,7 @@ export class PatientStore {
       dob: p.dob ?? null,
       gender: p.gender ?? null,
       city: p.city ?? null,
+      ...(p.healthProfile !== undefined ? { healthProfile: p.healthProfile } : {}),
     };
     if (existing)
       await this.data.update(`patients/${uid}`, { ...fields, updatedAt: this.data.now() });

@@ -2,7 +2,7 @@ import { WorkerApi } from './worker-api';
 
 /** Upload targets the Worker signs for (see `workers/api/src/routes/cloudinary.ts`). */
 export type CloudinaryTarget =
-  'clinic' | 'treatment' | 'category' | 'site' | 'doctor-profile' | 'blog';
+  'clinic' | 'treatment' | 'category' | 'site' | 'doctor-profile' | 'blog' | 'letterhead';
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

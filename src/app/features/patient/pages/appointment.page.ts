@@ -232,6 +232,33 @@ import { PatientStore } from '../data/patient-store';
           </section>
         }
 
+        @if (rx.value(); as r) {
+          <section class="panel" aria-labelledby="rx-h">
+            <h2 id="rx-h" class="m-0 text-xl">Your prescription</h2>
+            <p class="m-0 text-sm text-ink-soft">
+              {{ r.content.diagnosis.roga || 'Issued by ' + r.doctorName }} ·
+              {{ r.content.medicines.length }}
+              {{ r.content.medicines.length === 1 ? 'medicine' : 'medicines' }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <a matButton="filled" [routerLink]="['/patient/records/rx', r.id]">View</a>
+              <a matButton="outlined" [routerLink]="['/patient/print/rx', r.id]" target="_blank"
+                >Print</a
+              >
+            </div>
+          </section>
+        }
+
+        @if (a.payment.mode === 'upi' && a.payment.verifiedAt) {
+          <a
+            matButton
+            class="justify-self-start"
+            [routerLink]="['/patient/print/receipt', a.id]"
+            target="_blank"
+            >Payment receipt</a
+          >
+        }
+
         @if (a.status === 'CONFIRMED' || a.status === 'RESCHEDULE_REQUESTED') {
           <section class="panel" aria-labelledby="plan">
             <h2 id="plan" class="m-0 text-xl">Plan your visit</h2>
@@ -455,6 +482,19 @@ export class PatientAppointmentPage {
   protected readonly history = resource({
     params: () => (this.a() ? { id: this.id(), v: this.a()!.status } : undefined),
     loader: ({ params }) => this.store.events(params.id),
+  });
+
+  /** The prescription from this visit, looked up once the visit has happened. */
+  protected readonly rx = resource({
+    params: () => {
+      const a = this.a();
+      return a &&
+        ['CHECKED_IN', 'COMPLETED', 'CONFIRMED'].includes(a.status) &&
+        a.date <= this.today
+        ? this.id()
+        : undefined;
+    },
+    loader: ({ params }) => this.store.prescriptionFor(params).catch(() => undefined),
   });
 
   /** UPI details: only for a booking awaiting payment. */

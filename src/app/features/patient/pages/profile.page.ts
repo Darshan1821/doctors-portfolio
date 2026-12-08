@@ -22,6 +22,10 @@ interface Model {
   gender: '' | 'female' | 'male' | 'other';
   city: string;
   consent: boolean;
+  allergies: string;
+  conditions: string;
+  medicines: string;
+  lifestyle: string;
 }
 
 /** PAT-1: first-visit details and consent (DPDP Act 2023); edited later from here. */
@@ -91,6 +95,32 @@ interface Model {
               </mat-form-field>
             </div>
           </div>
+          @if (!isNew()) {
+            <fieldset class="health">
+              <legend>Health details (optional)</legend>
+              <p class="m-0 text-sm text-ink-soft">
+                Helps your doctor prepare. Only doctors treating you can see this.
+              </p>
+              <div class="two">
+                <mat-form-field>
+                  <mat-label>Allergies</mat-label>
+                  <textarea matInput rows="2" [formField]="f.allergies"></textarea>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Long-term conditions</mat-label>
+                  <textarea matInput rows="2" [formField]="f.conditions"></textarea>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Medicines you take now</mat-label>
+                  <textarea matInput rows="2" [formField]="f.medicines"></textarea>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Lifestyle (sleep, diet, exercise)</mat-label>
+                  <textarea matInput rows="2" [formField]="f.lifestyle"></textarea>
+                </mat-form-field>
+              </div>
+            </fieldset>
+          }
           @if (isNew()) {
             <mat-checkbox [formField]="f.consent">
               I agree to the clinic's
@@ -119,6 +149,18 @@ interface Model {
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--app-radius-lg);
       background: #fff;
+    }
+    .health {
+      display: grid;
+      gap: 0.75rem;
+      margin: 0;
+      padding: 1rem 1.25rem 0.25rem;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--app-radius-md);
+    }
+    .health legend {
+      padding: 0 0.375rem;
+      font-weight: 700;
     }
     .two,
     .three {
@@ -158,6 +200,10 @@ export class PatientProfilePage {
     gender: '',
     city: '',
     consent: false,
+    allergies: '',
+    conditions: '',
+    medicines: '',
+    lifestyle: '',
   });
   protected readonly f = form(this.model, (p) => {
     required(p.name);
@@ -165,6 +211,10 @@ export class PatientProfilePage {
     required(p.phone);
     pattern(p.phone, /^[+0-9 ()-]{7,20}$/);
     maxLength(p.city, 60);
+    maxLength(p.allergies, 500);
+    maxLength(p.conditions, 500);
+    maxLength(p.medicines, 500);
+    maxLength(p.lifestyle, 500);
   });
 
   constructor() {
@@ -178,6 +228,10 @@ export class PatientProfilePage {
         gender: p?.gender ?? '',
         city: p?.city ?? '',
         consent: false,
+        allergies: p?.healthProfile?.allergies ?? '',
+        conditions: p?.healthProfile?.conditions ?? '',
+        medicines: p?.healthProfile?.medicines ?? '',
+        lifestyle: p?.healthProfile?.lifestyle ?? '',
       });
     });
   }
@@ -199,6 +253,16 @@ export class PatientProfilePage {
           dob: m.dob || null,
           gender: m.gender || null,
           city: m.city.trim() || null,
+          ...(first
+            ? {}
+            : {
+                healthProfile: {
+                  allergies: m.allergies.trim() || null,
+                  conditions: m.conditions.trim() || null,
+                  medicines: m.medicines.trim() || null,
+                  lifestyle: m.lifestyle.trim() || null,
+                },
+              }),
         });
         this.toast.ok('Details saved.');
         const next = this.next();

@@ -30,6 +30,8 @@ describe('Cloudinary signing', () => {
     expect(folderFor('clinic', 'u', false, true)).toBeNull();
     expect(folderFor('doctor-profile', 'u1', false, true)).toBe('doctors/u1');
     expect(folderFor('blog', 'u1', false, false)).toBeNull();
+    expect(folderFor('letterhead', 'u1', false, true)).toBe('letterheads/u1');
+    expect(folderFor('letterhead', 'u1', true, false)).toBeNull();
     expect(folderFor('../etc', 'u1', true, true)).toBeNull();
   });
 });
@@ -79,5 +81,41 @@ describe('service-account token', () => {
     expect(calls).toHaveLength(1);
     const form = calls[0].body as URLSearchParams;
     expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
+  });
+});
+
+describe('Firestore quota errors', () => {
+  it('reads the error inside a runQuery array and answers 503 busy', async () => {
+    const { Firestore, FirestoreError } = await import('../src/firestore/client');
+    const { errorResponse } = await import('../src/http');
+    stubFetch([
+      [
+        ':runQuery',
+        () =>
+          new Response(
+            JSON.stringify([
+              { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded.' } },
+            ]),
+            { status: 429 },
+          ),
+      ],
+    ]);
+    const db = new Firestore(makeEnv({ FIRESTORE_EMULATOR_HOST: 'localhost:8080' }));
+    const err = await db
+      .query('appointments', { where: [['status', 'EQUAL', 'HELD']] })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(FirestoreError);
+    expect(err.quotaExceeded).toBe(true);
+    expect(err.message).toBe('Firestore 429: Quota exceeded.');
+    const res = errorResponse(err);
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe('3600');
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('busy');
+  });
+
+  it('keeps other failures generic', async () => {
+    const { errorResponse } = await import('../src/http');
+    const res = errorResponse(new Error('boom'));
+    expect(res.status).toBe(500);
   });
 });

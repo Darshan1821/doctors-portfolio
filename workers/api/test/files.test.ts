@@ -49,6 +49,10 @@ function firestore(meta?: Record<string, unknown>) {
     ['/documents/careLinks/doc_p1', () => doc('careLinks/doc_p1', {})],
     ['/documents/careLinks/', () => ok({ error: { status: 'NOT_FOUND' } }, 404)],
     [
+      '/documents/appointments/a9',
+      () => doc('appointments/a9', { patientId: str('p2'), doctorUid: str('doc') }),
+    ],
+    [
       `/documents/files/${FILE_ID}`,
       () => (meta ? doc(`files/${FILE_ID}`, meta) : ok({ error: { status: 'NOT_FOUND' } }, 404)),
     ],
@@ -83,7 +87,32 @@ describe('POST /files', () => {
     );
     expect(res.status).toBe(201);
     expect(store.objects.size).toBe(1);
-    expect(calls.some((c) => c.url.endsWith(':commit'))).toBe(true);
+    const commit = calls.find((c) => c.url.endsWith(':commit'))!;
+    const paths = (
+      commit.body as { writes: { update: { name: string; fields: Record<string, unknown> } }[] }
+    ).writes.map((w) => w.update.name.split('/documents/')[1]);
+    const { id } = (await res.json()) as { id: string };
+    expect(paths).toEqual([`files/${id}`, `reports/${id}`]);
+    const fields = (commit.body as { writes: { update: { fields: Record<string, unknown> } }[] })
+      .writes[1].update.fields;
+    expect(fields['uploadedBy']).toEqual(str('doctor'));
+    expect(fields['patientAccountUid']).toEqual(str('pat'));
+  });
+
+  it('refuses a report linked to an appointment of another patient', async () => {
+    firestore();
+    const env = makeEnv();
+    const res = await run(
+      upload(
+        await idToken('doc', { doctor: true }),
+        PDF,
+        'application/pdf',
+        'purpose=report&patientId=p1&appointmentId=a9',
+      ),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(store.objects.size).toBe(0);
   });
 
   it('refuses a doctor without a care link, and mismatched content', async () => {

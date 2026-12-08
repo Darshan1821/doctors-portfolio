@@ -251,8 +251,10 @@ service cloud.firestore {
       }
     }
     match /careLinks/{id} {
-      // id = doctorUid_patientId
-      allow read: if isDoctor() && id.matches('^' + me() + '_.+$');
+      // id = doctorUid_patientId. The doctorUid field makes the patient list one query
+      // (a list can't be checked against the id pattern).
+      allow read: if isDoctor()
+                  && (id.matches('^' + me() + '_.+$') || resource.data.doctorUid == me());
     }
 
     // ---------- clinical (never admin, never deleted) ----------

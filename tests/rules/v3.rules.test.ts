@@ -43,7 +43,7 @@ beforeEach(async () => {
       ['doctors/docA/schedules/c1', { slotMinutes: 15 }],
       // Legacy profile: id predates sign-in, linked to docA by its `uid` field.
       ['doctors/legacy1', { firstName: 'S', status: true, uid: 'docA' }],
-      ['careLinks/docA_p1', { source: 'booking' }],
+      ['careLinks/docA_p1', { source: 'booking', doctorUid: 'docA', patientId: 'p1' }],
       ['patients/p1', { name: 'Asha', accountUid: 'pat1', ownerUid: 'pat1' }],
       ['patients/p2', { name: 'Bina', accountUid: 'pat2', ownerUid: 'pat2' }],
       [
@@ -144,6 +144,36 @@ describe('clinical data', () => {
     await assertFails(updateDoc(doc(docA(), 'prescriptions/rxDraft'), { status: 'final' }));
     await assertFails(updateDoc(doc(docA(), 'prescriptions/rxFinal'), { notes: 'x' }));
     await assertFails(deleteDoc(doc(docA(), 'prescriptions/rxDraft')));
+
+    // The patient's records page and the "prescription for this visit" lookup.
+    const mine = collection(pat1(), 'prescriptions');
+    await assertSucceeds(
+      getDocs(
+        query(mine, where('patientAccountUid', '==', 'pat1'), where('status', '==', 'final')),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          mine,
+          where('patientAccountUid', '==', 'pat1'),
+          where('status', '==', 'final'),
+          where('appointmentId', '==', 'a1'),
+        ),
+      ),
+    );
+    // Without the status filter the query could include drafts: refused.
+    await assertFails(getDocs(query(mine, where('patientAccountUid', '==', 'pat1'))));
+    // The doctor's per-patient list.
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(docA(), 'prescriptions'),
+          where('doctorUid', '==', 'docA'),
+          where('patientId', '==', 'p1'),
+        ),
+      ),
+    );
   });
 
   it('reports and clinical notes', async () => {
@@ -171,6 +201,13 @@ describe('clinical data', () => {
     await assertSucceeds(getDoc(doc(docA(), 'careLinks/docA_p1')));
     await assertFails(getDoc(doc(docB(), 'careLinks/docA_p1')));
     await assertFails(setDoc(doc(docB(), 'careLinks/docB_p1'), { source: 'forged' }));
+    await assertSucceeds(
+      getDocs(query(collection(docA(), 'careLinks'), where('doctorUid', '==', 'docA'))),
+    );
+    await assertFails(
+      getDocs(query(collection(docB(), 'careLinks'), where('doctorUid', '==', 'docA'))),
+    );
+    await assertFails(getDocs(collection(docA(), 'careLinks')));
   });
 });
 

@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 
-const placeholder = () => import('../../shared/ui/placeholder.page').then((m) => m.PlaceholderPage);
-
 export const DOCTOR_PAGES: Routes = [
   {
     path: '',
@@ -18,7 +16,26 @@ export const DOCTOR_PAGES: Routes = [
     loadComponent: () => import('./pages/requests.page').then((m) => m.DoctorRequestsPage),
     title: 'Requests',
   },
-  { path: 'patients', loadComponent: placeholder, data: { title: 'Patients', phase: 'P8' } },
+  {
+    path: 'patients',
+    loadComponent: () => import('./pages/patients.page').then((m) => m.DoctorPatientsPage),
+    title: 'Patients',
+  },
+  {
+    path: 'patients/:id',
+    loadComponent: () => import('./pages/patient-chart.page').then((m) => m.DoctorPatientChartPage),
+    title: 'Patient',
+  },
+  {
+    path: 'rx/:id',
+    loadComponent: () => import('./pages/rx-writer.page').then((m) => m.DoctorRxWriterPage),
+    title: 'Prescription',
+  },
+  {
+    path: 'prescribing',
+    loadComponent: () => import('./pages/prescribing.page').then((m) => m.DoctorPrescribingPage),
+    title: 'Prescribing',
+  },
   {
     path: 'questions',
     loadComponent: () => import('./pages/questions.page').then((m) => m.DoctorQuestionsPage),

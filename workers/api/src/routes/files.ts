@@ -1,5 +1,6 @@
 import { requireCaller, type Caller } from '../auth';
-import { Firestore } from '../firestore/client';
+import { Firestore, type FsWrite } from '../firestore/client';
+import { notify } from '../notify';
 import { SERVER_TIME } from '../firestore/values';
 import { HttpError, badRequest, forbidden, json, notFound } from '../http';
 import type { Handler } from '../router';
@@ -35,8 +36,9 @@ const ALLOWED_TYPES: Record<string, (b: Uint8Array) => boolean> = {
 };
 
 /**
- * `POST /files?purpose=certificate|report|payment[&patientId=][&appointmentId=]`
- * with the raw file as body.
+ * `POST /files?purpose=certificate|report|payment[&patientId=][&appointmentId=][&title=]`
+ * with the raw file as body. A report also gets a `reports/{id}` record (same id)
+ * in the same commit, so it shows on the patient's chart and records (DOC-26, PAT-6).
  */
 export const uploadFile: Handler = async (c) => {
   const caller = await requireCaller(c.request, c.env);
@@ -54,10 +56,31 @@ export const uploadFile: Handler = async (c) => {
     if (!appt || appt['patientAccountUid'] !== caller.uid) throw forbidden();
   }
 
+  let report: Record<string, unknown> | null = null;
   if (purpose === 'report') {
     if (!patientId || !/^[A-Za-z0-9_-]{1,128}$/.test(patientId))
       throw badRequest('patientId is required.');
-    if (!(await canAccessPatient(db, caller, patientId))) throw forbidden();
+    const access = await patientAccess(db, caller, patientId);
+    if (!access) throw forbidden();
+    if (appointmentId) {
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(appointmentId)) throw badRequest('Unknown appointment.');
+      const appt = (await db.get(`appointments/${appointmentId}`))?.data;
+      if (
+        !appt ||
+        appt['patientId'] !== patientId ||
+        (access.role === 'doctor' && appt['doctorUid'] !== caller.uid)
+      )
+        throw badRequest("That appointment is not this patient's.");
+    }
+    const title = (c.url.searchParams.get('title') ?? '').trim().slice(0, 100);
+    report = {
+      patientId,
+      patientAccountUid: access.patient['accountUid'] ?? null,
+      appointmentId: appointmentId ?? null,
+      title: title || null,
+      uploadedBy: access.role,
+      uploadedByUid: caller.uid,
+    };
   }
 
   const type = (c.request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
@@ -80,22 +103,50 @@ export const uploadFile: Handler = async (c) => {
   const name = safeName(c.request.headers.get('x-file-name'), type);
   const store = fileStore(c.env);
   const storageRef = await store.put({ name, type, bytes, appId: id });
-  try {
-    await db.create(`files/${id}`, {
-      storageRef,
-      purpose,
-      ownerUid: caller.uid,
-      patientId: patientId ?? null,
-      appointmentId: purpose === 'payment' ? appointmentId : null,
-      name,
-      type,
-      size: bytes.byteLength,
-      createdAt: SERVER_TIME,
+  const writes: FsWrite[] = [
+    {
+      op: 'create',
+      path: `files/${id}`,
+      data: {
+        storageRef,
+        purpose,
+        ownerUid: caller.uid,
+        patientId: patientId ?? null,
+        appointmentId:
+          purpose === 'report'
+            ? (appointmentId ?? null)
+            : purpose === 'payment'
+              ? appointmentId
+              : null,
+        name,
+        type,
+        size: bytes.byteLength,
+        createdAt: SERVER_TIME,
+      },
+    },
+  ];
+  if (report)
+    writes.push({
+      op: 'create',
+      path: `reports/${id}`,
+      data: { ...report, fileId: id, name, type, size: bytes.byteLength, createdAt: SERVER_TIME },
     });
+  try {
+    await db.commit(writes);
   } catch (err) {
     await store.delete(storageRef).catch(() => undefined);
     throw err;
   }
+  if (report?.['uploadedBy'] === 'doctor' && report['patientAccountUid'])
+    c.ctx.waitUntil(
+      notify(c.env, {
+        uid: report['patientAccountUid'] as string,
+        type: 'report.added',
+        title: 'New report from your doctor',
+        body: (report['title'] as string | null) ?? name,
+        link: '/patient/records',
+      }),
+    );
   return json({ id, name, type, size: bytes.byteLength }, 201);
 };
 
@@ -141,10 +192,22 @@ export async function canAccessPatient(
   caller: Caller,
   patientId: string,
 ): Promise<boolean> {
+  return !!(await patientAccess(db, caller, patientId));
+}
+
+/** Who the caller is to this patient, with the patient record; null when unrelated. */
+async function patientAccess(
+  db: Firestore,
+  caller: Caller,
+  patientId: string,
+): Promise<{ role: 'patient' | 'doctor'; patient: Record<string, unknown> } | null> {
   const patient = (await db.get(`patients/${patientId}`))?.data;
-  if (!patient) return false;
-  if (patient['accountUid'] === caller.uid || patient['ownerUid'] === caller.uid) return true;
-  return caller.doctor && !!(await db.get(`careLinks/${caller.uid}_${patientId}`));
+  if (!patient) return null;
+  if (patient['accountUid'] === caller.uid || patient['ownerUid'] === caller.uid)
+    return { role: 'patient', patient };
+  if (caller.doctor && (await db.get(`careLinks/${caller.uid}_${patientId}`)))
+    return { role: 'doctor', patient };
+  return null;
 }
 
 function safeName(raw: string | null, type: string): string {

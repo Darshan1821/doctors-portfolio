@@ -46,6 +46,14 @@ export const HERO_ROUTES: Routes = [
         data: { kind: 'terms' },
       },
       {
+        path: 'rx',
+        loadComponent: () => import('./rx-verify/rx-verify.page').then((m) => m.RxVerifyPage),
+      },
+      {
+        path: 'rx/:code',
+        loadComponent: () => import('./rx-verify/rx-verify.page').then((m) => m.RxVerifyPage),
+      },
+      {
         path: 'testimonials',
         loadComponent: () =>
           import('./testimonials/testimonials.page').then((m) => m.TestimonialsPage),

@@ -17,6 +17,9 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'doctor/**', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },
   { path: 'kitchen-sink', renderMode: RenderMode.Client },
+  // Prescription verification: looked up live from the Worker, never prerendered.
+  { path: 'rx/**', renderMode: RenderMode.Client },
+  { path: 'rx', renderMode: RenderMode.Client },
   // Needs the query string, which prerendering cannot see.
   { path: 'treatment', renderMode: RenderMode.Client },
   // Redirects to /#contact; a fragment can't survive a prerendered redirect.

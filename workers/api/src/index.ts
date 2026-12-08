@@ -23,6 +23,7 @@ import { cloudinarySignature } from './routes/cloudinary';
 import { submitApplication } from './routes/doctor';
 import { downloadFile, uploadFile } from './routes/files';
 import { submitAppFeedback, submitQuery } from './routes/forms';
+import { finalize as finalizeRx, verify as verifyRx } from './routes/rx';
 
 export const router = new Router()
   .on('GET', '/health', async () => json({ ok: true }))
@@ -47,6 +48,8 @@ export const router = new Router()
   .on('POST', '/booking/:id/reschedule', reschedule)
   .on('POST', '/booking/:id/status', setVisitStatus)
   .on('POST', '/booking/:id/refund', markRefunded)
+  .on('POST', '/rx/:id/finalize', finalizeRx)
+  .on('GET', '/rx/verify/:code', verifyRx)
   .on('POST', '/admin/doctors/:uid/approve', approveDoctor)
   .on('POST', '/admin/doctors/:uid/reject', rejectDoctor)
   .on('POST', '/admin/doctors/:id/suspend', suspendDoctor)

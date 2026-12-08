@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
 import { LucideImage, LucideMessageCircle, LucidePhone } from '@lucide/angular';
 import { ApiError, WorkerApi } from '../../../core/api/worker-api';
 import { BookingApi } from '../../../data/booking/booking-api';
@@ -15,6 +16,7 @@ import { todayIst } from '../../../shared/time/ist';
 import { Confirm } from '../../../shared/ui/confirm-dialog';
 import { StatusChip } from '../../../shared/ui/status-chip';
 import { Toast } from '../../../shared/ui/toast';
+import { DoctorPrescriptions } from '../data/prescriptions';
 
 type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
 
@@ -27,6 +29,7 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    RouterLink,
     StatusChip,
     LucidePhone,
     LucideMessageCircle,
@@ -163,6 +166,16 @@ type Mode = 'view' | 'reject' | 'decline' | 'cancel' | 'move' | 'refund';
     <mat-dialog-actions align="end" class="flex-wrap gap-y-2">
       @if (mode() === 'view') {
         <button matButton type="button" mat-dialog-close>Close</button>
+        @if (linked()) {
+          <a matButton [routerLink]="['/doctor/patients', a.patientId]" mat-dialog-close>
+            Patient chart
+          </a>
+        }
+        @if (canWriteRx()) {
+          <button matButton="outlined" type="button" (click)="writeRx()" [disabled]="busy()">
+            Write prescription
+          </button>
+        }
         @if (
           a.patientId &&
           (a.status === 'COMPLETED' || a.status === 'NO_SHOW' || a.status === 'CHECKED_IN')
@@ -256,6 +269,8 @@ export class DoctorAppointmentDialog {
   private readonly worker = inject(WorkerApi);
   private readonly confirmDialog = inject(Confirm);
   private readonly toast = inject(Toast);
+  private readonly prescriptions = inject(DoctorPrescriptions);
+  private readonly router = inject(Router);
 
   protected readonly types = CONSULT_TYPES;
   protected readonly slot = slotLabel;
@@ -266,6 +281,13 @@ export class DoctorAppointmentDialog {
     whatsappUrl(
       p.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'),
       `Namaste ${this.a.patientName},`,
+    );
+
+  /** Confirmed at some point, so the doctor has a care link to the patient's records. */
+  protected readonly linked = () =>
+    !!this.a.patientId &&
+    ['CONFIRMED', 'RESCHEDULE_REQUESTED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW'].includes(
+      this.a.status,
     );
 
   protected readonly mode = signal<Mode>('view');
@@ -336,6 +358,25 @@ export class DoctorAppointmentDialog {
     this.moveDate = this.a.date;
     this.moveDay.set(this.a.date);
     this.mode.set('move');
+  }
+
+  /** From the visit day on, for visits that happened or are happening. */
+  protected readonly canWriteRx = () =>
+    this.linked() &&
+    this.a.date <= this.today &&
+    ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(this.a.status);
+
+  protected async writeRx(): Promise<void> {
+    this.busy.set(true);
+    try {
+      const id = await this.prescriptions.draftForVisit(this.a);
+      this.ref.close(false);
+      await this.router.navigate(['/doctor/rx', id]);
+    } catch (err) {
+      this.toast.error(err, 'Could not start a prescription.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected again(): void {

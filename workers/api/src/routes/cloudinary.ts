@@ -47,6 +47,8 @@ export function folderFor(
   if (admin && ADMIN_FOLDERS[target]) return ADMIN_FOLDERS[target];
   if ((doctor || admin) && target === 'doctor-profile') return `doctors/${uid}`;
   if ((doctor || admin) && target === 'blog') return `blogs/${uid}`;
+  // Prescription letterhead: logo, signature and stamp (printed on every prescription).
+  if (doctor && target === 'letterhead') return `letterheads/${uid}`;
   return null;
 }
 

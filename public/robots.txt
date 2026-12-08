@@ -4,5 +4,6 @@ Disallow: /patient
 Disallow: /doctor/
 Disallow: /admin
 Disallow: /kitchen-sink
+Disallow: /rx/
 
 Sitemap: https://dr-shreya-patel.web.app/sitemap.xml

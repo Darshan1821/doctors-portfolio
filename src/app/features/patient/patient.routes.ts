@@ -37,6 +37,29 @@ export const PATIENT_ROUTES: Routes = [
         } satisfies SignInRouteData,
       },
       {
+        // Printable pages stand alone (no sidebar or header on paper).
+        path: 'print',
+        canMatch: [requireRole('patient', '/patient/sign-in')],
+        children: [
+          {
+            path: 'rx/:id',
+            loadComponent: () => import('./print/rx-print.page').then((m) => m.PatientRxPrintPage),
+            title: 'Print prescription',
+          },
+          {
+            path: 'receipt/:id',
+            loadComponent: () =>
+              import('./print/receipt-print.page').then((m) => m.ReceiptPrintPage),
+            title: 'Receipt',
+          },
+          {
+            path: 'report/:id',
+            loadComponent: () => import('./print/report-print.page').then((m) => m.ReportPrintPage),
+            title: 'Print report',
+          },
+        ],
+      },
+      {
         path: '',
         canMatch: [requireRole('patient', '/patient/sign-in')],
         loadComponent: () => import('../../shared/ui/area-shell').then((m) => m.AreaShell),

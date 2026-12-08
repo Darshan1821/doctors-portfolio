@@ -468,7 +468,7 @@ export const confirm: Handler = async (c) => {
       data: { status: 'CONFIRMED', payment, updatedAt: SERVER_TIME },
       ifUpdateTime: doc.updateTime,
     },
-    careLinkWrite(caller.uid, a.patientId, 'booking'),
+    careLinkWrite(caller.uid, a, 'booking'),
     eventWrite(doc.id, 'doctor', a.status, 'CONFIRMED'),
   ]);
   tellPatient(c.env, c.ctx, a, doc.id, {
@@ -830,7 +830,7 @@ export const walkIn: Handler = async (c) => {
       path: `appointments/${id}`,
       data: { ...appointment, createdAt: SERVER_TIME, updatedAt: SERVER_TIME },
     },
-    careLinkWrite(caller.uid, patientId, 'walk-in'),
+    careLinkWrite(caller.uid, appointment, 'walk-in'),
     eventWrite(id, 'doctor', null, 'CONFIRMED', 'Walk-in / phone booking'),
   );
   await commitOrConflict(db, writes);
@@ -843,12 +843,27 @@ export const walkIn: Handler = async (c) => {
   return json({ id, patientId, status: 'CONFIRMED' }, 201);
 };
 
-/** Lets the doctor see this patient's records (PRD §4); refreshed on every booking. */
-function careLinkWrite(doctorUid: string, patientId: string, source: string): FsWrite {
+/**
+ * Lets the doctor see this patient's records (PRD §4); refreshed on every booking.
+ * Carries the name, phone and date so the doctor's patient list is one query.
+ */
+function careLinkWrite(
+  doctorUid: string,
+  a: Pick<StoredAppointment, 'patientId' | 'patientName' | 'patientPhone' | 'date'>,
+  source: string,
+): FsWrite {
   return {
     op: 'set',
-    path: `careLinks/${doctorUid}_${patientId}`,
-    data: { doctorUid, patientId, source, updatedAt: SERVER_TIME },
+    path: `careLinks/${doctorUid}_${a.patientId}`,
+    data: {
+      doctorUid,
+      patientId: a.patientId,
+      patientName: a.patientName,
+      patientPhone: a.patientPhone ?? null,
+      lastBookedDate: a.date,
+      source,
+      updatedAt: SERVER_TIME,
+    },
   };
 }
 

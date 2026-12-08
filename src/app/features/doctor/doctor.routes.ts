@@ -5,6 +5,7 @@ import {
   LucideLayoutDashboard,
   LucideMessageCircleQuestionMark,
   LucideNewspaper,
+  LucidePill,
   LucideStethoscope,
   LucideUserRound,
   LucideUsers,
@@ -16,6 +17,8 @@ import { provideFirestoreFull } from '../../core/firebase/firestore-full.provide
 import { FirestoreData } from '../../data/firestore-data';
 import { DoctorWorkspace } from './data/workspace';
 import { DoctorBookings } from './data/bookings';
+import { DoctorPatients } from './data/patients';
+import { DoctorPrescriptions } from './data/prescriptions';
 import { SignInRouteData } from '../../shared/ui/sign-in.page';
 import { NavItem } from '../../shared/ui/area-shell';
 
@@ -24,6 +27,7 @@ const nav: NavItem[] = [
   { label: 'Calendar', path: '/doctor/calendar', icon: LucideCalendarDays },
   { label: 'Requests', path: '/doctor/requests', icon: LucideInbox },
   { label: 'Patients', path: '/doctor/patients', icon: LucideUsers },
+  { label: 'Prescribing', path: '/doctor/prescribing', icon: LucidePill },
   { label: 'Questions', path: '/doctor/questions', icon: LucideMessageCircleQuestionMark },
   { label: 'FAQs & blog', path: '/doctor/content', icon: LucideNewspaper },
   { label: 'Profile', path: '/doctor/profile', icon: LucideUserRound },
@@ -35,7 +39,14 @@ const nav: NavItem[] = [
 export const DOCTOR_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideFirestoreFull(), FirestoreData, DoctorWorkspace, DoctorBookings],
+    providers: [
+      provideFirestoreFull(),
+      FirestoreData,
+      DoctorWorkspace,
+      DoctorBookings,
+      DoctorPatients,
+      DoctorPrescriptions,
+    ],
     children: [
       {
         path: 'sign-in',
@@ -64,6 +75,13 @@ export const DOCTOR_ROUTES: Routes = [
         canMatch: [requireRole('patient', '/doctor/apply')],
         loadComponent: () => import('./pages/register.page').then((m) => m.DoctorRegisterPage),
         title: 'Join as a doctor',
+      },
+      {
+        // Printable pages stand alone (no sidebar or header on paper).
+        path: 'print/rx/:id',
+        canMatch: [requireRole('doctor', '/doctor/sign-in')],
+        loadComponent: () => import('./pages/rx-print.page').then((m) => m.DoctorRxPrintPage),
+        title: 'Print prescription',
       },
       {
         path: '',
