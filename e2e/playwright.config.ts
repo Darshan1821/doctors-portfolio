@@ -18,7 +18,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4310',
+    baseURL: 'http://127.0.0.1:4310',
     // Local runs use the installed Chrome; CI installs Playwright's Chromium.
     channel: process.env['CI'] ? undefined : 'chrome',
     trace: 'retain-on-failure',
@@ -28,13 +28,13 @@ export default defineConfig({
     {
       command: 'npx wrangler dev --port 8787 --env-file ../../e2e/worker.env',
       cwd: '../workers/api',
-      url: 'http://localhost:8787/health',
+      url: 'http://127.0.0.1:8787/health',
       reuseExistingServer: !process.env['CI'],
       timeout: 120_000,
     },
     {
       command: 'node support/serve.mjs ../dist/e2e/browser 4310',
-      url: 'http://localhost:4310/',
+      url: 'http://127.0.0.1:4310/',
       reuseExistingServer: !process.env['CI'],
     },
   ],
