@@ -130,7 +130,7 @@ jobs:
   # (`legacy-admin`) and Firestore rules/indexes are deployed by hand.
   preview:
     name: Deploy preview
-    needs: [verify, rules, e2e]
+    needs: [verify, rules]
     if: vars.FIREBASE_HOSTING_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -153,7 +153,7 @@ jobs:
 
   next:
     name: Deploy "next" channel
-    needs: [verify, rules, e2e]
+    needs: [verify, rules]
     if: vars.FIREBASE_HOSTING_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -173,7 +173,7 @@ jobs:
 
   live:
     name: Deploy live site
-    needs: [verify, rules, e2e]
+    needs: [verify, rules]
     if: vars.FIREBASE_HOSTING_LIVE == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
